@@ -268,7 +268,7 @@ K_1,K_2,\ldots,K_{16}
   ![Round Key DES](../assets/round_keys_des.png)
   <br>
 
-### 5.4.3 Xây dựng hàm F và S-box
+### 5.4.4 Xây dựng hàm F và S-box
 
 - Hàm F được triển khai trong `feistel_function()`. Hàm nhận nửa phải 32 bit và khóa con 48 bit, sau đó trả về kết quả 32 bit.
 - Quá trình xử lý được chia thành các bước:
@@ -298,7 +298,7 @@ K_1,K_2,\ldots,K_{16}
   ![F Funtion](../assets/f_function_des.png)
   <br>
 
-### 5.4.4 Xây dựng hàm mã hóa và giải mã:
+### 5.4.5 Xây dựng hàm mã hóa và giải mã:
 
 - Quá trình mã hóa và giải mã một khối dữ liệu được tổ chức trong hàm `_crypt_block()`.
 - Hàm nhận các tham số:
@@ -336,7 +336,7 @@ R_i &= L_{i-1} \oplus F(R_{i-1},K_i)
   ![DES decryption](../assets/DES_decrypt.png)
   <br>
 
-### 5.4.5 Triển khai DES rút gọn
+### 5.4.6 Triển khai DES rút gọn
 
 - Để phục vụ yêu cầu phân tích mật mã bằng phương pháp vét cạn, chương trình bổ sung khả năng thực hiện DES với số vòng nhỏ hơn 16.
 - Hai hàm được sử dụng là:
@@ -345,3 +345,69 @@ R_i &= L_{i-1} \oplus F(R_{i-1},K_i)
 - Cả hai hàm sử dụng chung bộ xử lý `_crypt_block()`, trong đó tham số `rounds` quyết định số vòng Feistel được thực hiện.
 - Trong phạm vi chương trình, DES rút gọn sử dụng các khóa con đầu tiên được sinh từ lịch khóa DES tiêu chuẩn. Khi giải mã, thứ tự các khóa con được đảo ngược.
 - Cách triển khai này cho phép thử nghiệm thuật toán với số vòng từ 1 đến 16, đồng thời tạo cơ sở để xây dựng chương trình tấn công vét cạn trên một không gian khóa được giới hạn.
+
+## 5.5 Phân tích mật mã bằng Brute Force
+
+### 5.5.1. Nguyên lý tấn công Brute Force cho mật mã DES
+
+- Đối với thuật toán DES, khóa đầu vào có kích thước 64 bit, nhưng sau khi thực hiện phép hoán vị PC-1, chỉ còn 56 bit khóa hiệu dụng. Do đó, không gian khóa của DES tiêu chuẩn có kích thước:
+
+```math
+N = 2^{56}
+
+```
+
+- Nếu thực hiện tấn công vét cạn trên toàn bộ không gian khóa, chương trình phải kiểm tra tối đa $2^{56}$ khóa ứng viên.
+- Đối với mỗi khóa ứng viên, chương trình thực hiện giải mã hoặc mã hóa dữ liệu bằng khóa đó, sau đó so sánh kết quả với dữ liệu đã biết.
+- Nếu kết quả trùng khớp, khóa ứng viên được xem là một khóa phù hợp với cặp bản rõ và bản mã đang xét.
+- Trong phạm vi bài tập lớn, chương trình sử dụng phương pháp vét cạn trên phiên bản DES rút gọn nhằm giảm không gian tìm kiếm, giúp quá trình thử nghiệm có thể thực hiện được trong thời gian hợp lý.
+
+### 5.5.2. Giới hạn không gian khóa
+
+- Để giảm thời gian thực hiện tấn công, chương trình giới hạn không gian khóa bằng tham số `key_bits`.
+- Khóa DES hiệu dụng có kích thước 56 bit. Trong chương trình, chỉ `key_bits` bit đầu tiên được phép thay đổi, các bit còn lại được cố định bằng 0.
+- Gọi:
+  - $k$: Số bit khóa được phép thay đổi.
+  - $j$: Giá trị khóa ứng viên, với $0 \leq j < 2^k$.
+  - $K_{\text{eff}}$: Khóa hiệu dụng 56 bit.
+- Khóa hiệu dụng của mỗi ứng viên được tạo theo công thức:
+
+```math
+K_{\text{eff}} = j \times 2^{56-k}
+```
+
+- Do đó, số lượng khóa cần thử là:
+
+```math
+N = 2^k
+```
+
+- Trong trường hợp này, 8 bit đầu của khóa hiệu dụng được thay đổi, còn 48 bit phía sau được cố định bằng 0.
+- Sau khi tạo khóa hiệu dụng 56 bit, chương trình chuyển đổi nó thành khóa DES 64 bit bằng cách đặt các vị trí tương ứng theo bảng PC-1. Tám bit parity được đặt bằng 0.
+- Cần lưu ý rằng đây là phương pháp tìm kiếm trên một tập con của không gian khóa DES, không phải vét cạn toàn bộ $2^{56}$ khóa của DES tiêu chuẩn.
+
+### 5.5.3. Quy trình tấn công Brute Force
+
+- Chương trình thực hiện tấn công vét cạn DES rút gọn thông qua hàm `brute_force_des_reduced()` trong module `src/cryptanalysis/brute_force.py`.
+- Đầu vào của hàm gồm:
+  - `plaintext`: Khối bản rõ có kích thước 64 bit.
+  - `ciphertext`: Khối bản mã có kích thước 64 bit.
+  - `rounds`: Số vòng Feistel được sử dụng trong DES rút gọn.
+  - `key_bits`: Số bit đầu của khóa hiệu dụng được phép thay đổi.
+- Quá trình thực hiện:
+
+1. Kiểm tra tính hợp lệ của bản rõ, bản mã, số vòng và số bit khóa.
+2. Khởi tạo danh sách lưu các khóa ứng viên phù hợp.
+3. Sinh lần lượt các giá trị ứng viên từ 0 đến $2^{key\_bits}-1$.
+4. Dịch trái giá trị ứng viên để tạo khóa hiệu dụng 56 bit.
+5. Chuyển khóa hiệu dụng thành khóa DES 64 bit.
+6. Sử dụng khóa ứng viên để mã hóa bản rõ bằng DES rút gọn.
+7. So sánh kết quả mã hóa với bản mã đầu vào.
+8. Nếu hai giá trị trùng khớp, lưu khóa ứng viên vào danh sách kết quả.
+9. Tiếp tục kiểm tra cho đến khi toàn bộ không gian khóa đã được duyệt.
+10. Trả về danh sách các khóa phù hợp.
+
+- Chương trình duyệt toàn bộ không gian khóa đã giới hạn thay vì dừng ngay khi tìm thấy kết quả đầu tiên. Vì vậy, kết quả trả về có thể chứa nhiều khóa phù hợp nếu có sự trùng khớp đầu ra.
+
+- Lưu đồ thuật toán: <br>
+  ![Brute Force DES](../assets/brute_force_des.png)
