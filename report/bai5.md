@@ -57,3 +57,156 @@ R_i &= L_{i-1} \oplus F(R_{i-1}, K_i)
 - Quá trình giải mã có cấu trúc tương tự quá trình mã hóa. Điêm khác là các khóa con được sử dụng theo thứ tự ngược lại, từ K16 đến K1
 - Do đó, DES có thể sử dụng chung cấu trúc xử lý cho cả mã hóa và giải mã <br>
   ![DES](../assets/des_progress.png)<br>
+
+## 5.2 Hoán vị đầu IP và hoán vị cuối FP:
+
+- DES sử dụng 2 phép hoán vị cố định là Initial Permutation (IP) và Final Permutation (FP)
+
+### 5.2.1. Hoán vị đầu IP:
+
+- IP được thực hiện ngay sau khi nhận khối bản rỗ 64 bit. Phép hoán vị thay đổi vị trí các bit theo một bảng hoán vị cố định, tạo ra khối dữ liệu đầu vào cho 16 vòng Feistel
+- Sau khi thực hiện IP, kết quả được chia thành 2 nửa:
+  - L0: Nửa trái 32 bit
+  - R0: Nửa phải 32 bit
+
+### 5.2.2. Hoán vị cuối FP:
+
+- Sau khi honà thành 16 vòng Feistel và thực hiện hoán đổi hai nửa dữ liệu, DES sử dụng phép hoán vị cuối FP để tạo ra bản mã 64 bit
+
+- IP và FP là hai phép hoán vị nghịch đảo của nhau. Do đó:
+
+```math
+FP = IP^{-1}
+```
+
+- Hai phép hoán vị này không trực tiếp tạo ra tính phi tuyến cho DES mà chỉ thực hiện việc sắp xếp lại vị trí các bit
+
+## 5.3. Cấu trúc 16 vòng Feistel:
+
+- Sau khi thực hiện xong hoán vị đầu IP, khối dữ liệu được chia thành hai nửa L0 và R0, DES thực hiện 16 vòng biến đổi Feistel liên tiếp
+- Tại vòng thứ i, hai nửa dữ liệu được cập nhật theo công thức:
+
+```math
+\begin{aligned}
+L_{i} &= R_{i-1}
+\\
+R_i &= L_{i-1} \oplus F(R_{i-1}, K_i)
+\end{aligned}
+```
+
+- Trong đó, hàm F nhận đầu vào là nửa phải 32 bit và khóa con 48 bit, sau đó trả về kết quả 32 bit
+- Sau khi hoàn thành vòng thứ 16, hai nửa dữ liệu được hoán đổi vị trí. Khối dữ liệu thu được là:
+
+```math
+R_{16} \parallel L_{16}
+```
+
+### 5.3.1 . Hàm Feistel F (Round Function)
+
+- Hàm F là thành phần quan trọng trong cấu trúc Feistel của DES. Hàm nhận hai đầu vào:
+  - Nửa phải R có kích thước 32 bit
+  - Khóa con Ki có kích thước 48 bit
+- Đầu ra hàm F có kích thước 32 bit
+- Hàm F được thực hiện như sau:
+
+1. Expansion P-box:
+
+- Nửa phải R gồm 32 bit được mở rộng thành 48 bit thông qua bảng mở rộng E
+- Quá trình này không chỉ tăng số lượng bit mà còn làm một số bit xuất hiện lặp lại. Kết quả 48 bit được chia thành 8 nhóm, mỗi nhóm 6 bit
+
+2. XOR với khóa vòng
+
+- Kết quả mở rộng được XOR với khóa con Ki:
+
+```math
+B = E(R) \oplus K_i
+```
+
+- Trong đó:
+  - E(R): Kết quả mở rộng 32 bit thành 48 bit
+  - Ki: khóa con 48 bit
+  - B: Kết quả XOR
+
+3. Thay thế S-box và hoán vị P:
+
+- Kết quả XOR 48 bit được chia thành tám nhóm 6 bit. Mỗi nhóm được đưa vào một S-box tương ứng để chuyển đổi thành 4 bit
+- Sau khi đi qua tám S-box, ta thu được:
+
+```math
+8 \times 4 = 32 \text{ bit}
+```
+
+- Cuối cùng, 32 bit này được đưa qua bảng hoán vị P để thay đổi vị trí các bit
+- Do đó, hàm F có thể được biểu diễn như sau:
+
+```math
+F(R, K_i) = P(S(E(R) \oplus K_i))
+```
+
+### 5.3.2. S-box substitution:
+
+- S-box (Substitution box) là thành phần tạo ra tính phi tuyến thật trong thuật toán DES. DES sử dụng 8 S-box, S1 đến S8
+- Mỗi S-box nhận đầu vào 6 bit và tạo ra đầu ra 4 bit
+- Với nhóm 6 bit: $b_1b_2b_3b_4b_5b_6$
+  - Hai bit ngoài cùng xác định hàng:
+
+  ```math
+  Row = (b_1b_6)_2
+  ```
+
+  - Bốn bit ở giữa xác định cột:
+
+  ```math
+  Column = (b_2b_3b_4b_5)_2
+  ```
+
+- Giá trị hàng và cột tương ứng trong bảng S-box được chuyển thành số nhị phân 4 bit
+- 8 S-box được áp dụng độc lập cho tám nhóm đầu vào 6 bit. Kết quả của chung ghép lại thành chuỗi 32 bit
+- S-box giúp tạo tính phi tuyến, giúp tạo độ phức tạp cho mối quan hệ bản rõ, khóa và bản mã
+
+### 5.3.1. Thuật toán sinh khóa vòng
+
+- DES sử dụng 16 khóa con, mỗi khóa có độ dài 48 bit. Các khóa con này được tạo ra từ khóa ban đầu thông qua quá trình sinh khóa vòng (key schedule)
+
+1.  Hoán vị PC-1
+
+- Khóa đầu vào có độ dài 64 bit được đưa qua bảng hoán vị PC-1. Tám bit kiểm tra chẵn lẻ bị loại bỏ, tạo thành khóa hiệu dụng 56 bit
+
+2. Chia khóa thành 2 nửa
+
+- Khóa 56 bit được chia thành 2 nửa:
+
+```math
+C_0, D_0
+```
+
+- Trong đó mỗi nửa có kích thước 28 bit.
+
+3. Dịch vòng trái:
+
+- Tại mỗi vòng, hai nửa C và D được dịch vòng trái theo số vị trí quy định.
+- Số bit dịch vòng của 16 vòng lần lượt là:
+
+```math
+1,1,2,2,2,2,2,2,1,2,2,2,2,2,2,1
+```
+
+- Sau khi địch vòng, ta thu được 2 nửa khóa mới $C_i$$ và $D_i$
+
+4. Hoán vị PC-2:
+
+- Hai nửa khóa được ghép lại thành chuỗi 56 bit
+
+```math
+C_i \parallel D_i
+```
+
+- Sau đó, chuỗi này được đưa qua bảng PC-2 để chọn và hoán vị 48 bit, tạo thành khóa con Ki
+
+- Quá trình trên được thực hiện 16 lần để tạo ra 16 khóa con
+
+```math
+K_1,K_2,\ldots,K_{16}
+```
+
+- Mỗi khóa con có kích thước 48 bit và được sử dụng tương ứng trong một vòng mã hóa DES.
