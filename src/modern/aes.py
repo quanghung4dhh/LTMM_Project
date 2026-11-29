@@ -251,3 +251,39 @@ def inv_sub_bytes(state: list[list[int]]) -> list[list[int]]:
         [INV_S_BOX[value] for value in row]
         for row in state
     ]
+
+
+def shift_rows(state: list[list[int]]) -> list[list[int]]:
+    """
+    Apply AES ShiftRows transformation.
+
+    Row 0: no shift
+    Row 1: shift left by 1 byte
+    Row 2: shift left by 2 bytes
+    Row 3: shift left by 3 bytes
+    """
+    state_to_bytes(state)
+
+    return [
+        state[row][row:] + state[row][:row]
+        for row in range(4)
+    ]
+
+
+def inv_shift_rows(state: list[list[int]]) -> list[list[int]]:
+    """
+    Apply AES InvShiftRows transformation.
+
+    Row 0: no shift
+    Row 1: shift right by 1 byte
+    Row 2: shift right by 2 bytes
+    Row 3: shift right by 3 bytes
+    """
+    state_to_bytes(state)
+
+    return [
+        state[row][-row:] + state[row][:-row]
+        if row > 0
+        else state[row][:]
+        for row in range(4)
+    ]
