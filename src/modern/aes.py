@@ -501,3 +501,85 @@ def expand_key(key: bytes) -> list[bytes]:
     ]
 
     return round_keys
+
+
+def encrypt_block(block: bytes, key: bytes) -> bytes:
+    """
+    Encrypt one 16-byte block using AES-128.
+
+    Args:
+        block: 16-byte plaintext block.
+        key: 16-byte AES-128 encryption key.
+
+    Returns:
+        16-byte ciphertext block.
+    """
+    if not isinstance(block, bytes):
+        raise TypeError("block must be bytes")
+
+    if len(block) != 16:
+        raise ValueError("AES block must contain exactly 16 bytes")
+
+    # Generate 11 round keys.
+    round_keys = expand_key(key)
+
+    # Convert plaintext into AES State.
+    state = bytes_to_state(block)
+
+    # Initial AddRoundKey.
+    state = add_round_key(state, round_keys[0])
+
+    # Main rounds: 1 to 9.
+    for round_index in range(1, 10):
+        state = sub_bytes(state)
+        state = shift_rows(state)
+        state = mix_columns(state)
+        state = add_round_key(state, round_keys[round_index])
+
+    # Final round: no MixColumns.
+    state = sub_bytes(state)
+    state = shift_rows(state)
+    state = add_round_key(state, round_keys[10])
+
+    return state_to_bytes(state)
+
+
+def decrypt_block(block: bytes, key: bytes) -> bytes:
+    """
+    Decrypt one 16-byte block using AES-128.
+
+    Args:
+        block: 16-byte ciphertext block.
+        key: 16-byte AES-128 encryption key.
+
+    Returns:
+        16-byte plaintext block.
+    """
+    if not isinstance(block, bytes):
+        raise TypeError("block must be bytes")
+
+    if len(block) != 16:
+        raise ValueError("AES block must contain exactly 16 bytes")
+
+    # Generate 11 round keys.
+    round_keys = expand_key(key)
+
+    # Convert ciphertext into AES State.
+    state = bytes_to_state(block)
+
+    # Initial AddRoundKey using the last round key.
+    state = add_round_key(state, round_keys[10])
+
+    # Main rounds: 9 down to 1.
+    for round_index in range(9, 0, -1):
+        state = inv_shift_rows(state)
+        state = inv_sub_bytes(state)
+        state = add_round_key(state, round_keys[round_index])
+        state = inv_mix_columns(state)
+
+    # Final round: no InvMixColumns.
+    state = inv_shift_rows(state)
+    state = inv_sub_bytes(state)
+    state = add_round_key(state, round_keys[0])
+
+    return state_to_bytes(state)

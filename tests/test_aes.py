@@ -24,6 +24,8 @@ from src.modern.aes import (
     sub_word,
     expand_key,
     RCON,
+    encrypt_block,
+    decrypt_block,
 )
 
 
@@ -406,3 +408,78 @@ def test_expand_key_invalid_length():
 def test_expand_key_invalid_type():
     with pytest.raises(TypeError):
         expand_key("000102030405060708090A0B0C0D0E0F")
+
+
+def test_aes128_encryption_known_vector():
+    key = bytes.fromhex(
+        "000102030405060708090A0B0C0D0E0F"
+    )
+
+    plaintext = bytes.fromhex(
+        "00112233445566778899AABBCCDDEEFF"
+    )
+
+    expected_ciphertext = bytes.fromhex(
+        "69C4E0D86A7B0430D8CDB78070B4C55A"
+    )
+
+    assert encrypt_block(plaintext, key) == expected_ciphertext
+
+
+def test_aes128_decryption_known_vector():
+    key = bytes.fromhex(
+        "000102030405060708090A0B0C0D0E0F"
+    )
+
+    ciphertext = bytes.fromhex(
+        "69C4E0D86A7B0430D8CDB78070B4C55A"
+    )
+
+    expected_plaintext = bytes.fromhex(
+        "00112233445566778899AABBCCDDEEFF"
+    )
+
+    assert decrypt_block(ciphertext, key) == expected_plaintext
+
+
+def test_aes128_encryption_decryption_roundtrip():
+    key = bytes.fromhex(
+        "000102030405060708090A0B0C0D0E0F"
+    )
+
+    plaintext = bytes.fromhex(
+        "00112233445566778899AABBCCDDEEFF"
+    )
+
+    ciphertext = encrypt_block(plaintext, key)
+    decrypted = decrypt_block(ciphertext, key)
+
+    assert decrypted == plaintext
+
+
+def test_encrypt_block_invalid_length():
+    key = bytes.fromhex(
+        "000102030405060708090A0B0C0D0E0F"
+    )
+
+    with pytest.raises(ValueError):
+        encrypt_block(b"short", key)
+
+
+def test_decrypt_block_invalid_length():
+    key = bytes.fromhex(
+        "000102030405060708090A0B0C0D0E0F"
+    )
+
+    with pytest.raises(ValueError):
+        decrypt_block(b"short", key)
+
+
+def test_encrypt_block_invalid_key():
+    with pytest.raises(ValueError):
+        encrypt_block(b"\x00" * 16, b"short")
+
+
+def test_decrypt_block_invalid_key():
+    with pytest.raises(ValueError):
+        decrypt_block(b"\x00" * 16, b"short")
