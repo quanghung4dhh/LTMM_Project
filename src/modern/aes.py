@@ -98,3 +98,128 @@ def gf_multiply(a: int, b: int) -> int:
         b >>= 1
 
     return result
+
+
+def gf_power(a: int, exponent: int) -> int:
+    """
+    Compute a^exponent in GF(2^8).
+    """
+    if not isinstance(exponent, int) or isinstance(exponent, bool):
+        raise TypeError("exponent must be an integer")
+
+    if exponent < 0:
+        raise ValueError("exponent must be non-negative")
+
+    if not isinstance(a, int) or isinstance(a, bool):
+        raise TypeError("a must be an integer")
+
+    if not 0 <= a <= 0xFF:
+        raise ValueError("a must fit in 8 bits")
+
+    result = 1
+
+    while exponent > 0:
+        if exponent & 1:
+            result = gf_multiply(result, a)
+
+        a = gf_multiply(a, a)
+        exponent >>= 1
+
+    return result
+
+
+def gf_inverse(a: int) -> int:
+    """
+    Find the multiplicative inverse of a in GF(2^8).
+
+    The inverse of zero is defined as zero for AES S-box construction.
+    """
+    if not isinstance(a, int) or isinstance(a, bool):
+        raise TypeError("a must be an integer")
+
+    if not 0 <= a <= 0xFF:
+        raise ValueError("a must fit in 8 bits")
+
+    if a == 0:
+        return 0
+
+    return gf_power(a, 254)
+
+
+def rotate_byte_left(value: int, shift: int) -> int:
+    """
+    Rotate an 8-bit value to the left.
+    """
+    if not isinstance(value, int) or isinstance(value, bool):
+        raise TypeError("value must be an integer")
+
+    if not 0 <= value <= 0xFF:
+        raise ValueError("value must fit in 8 bits")
+
+    if not isinstance(shift, int) or isinstance(shift, bool):
+        raise TypeError("shift must be an integer")
+
+    shift %= 8
+
+    return (
+        (value << shift) |
+        (value >> (8 - shift))
+    ) & 0xFF
+
+
+def sub_byte(value: int) -> int:
+    """
+    Apply the AES S-box transformation to one byte.
+    """
+    inverse = gf_inverse(value)
+
+    result = (
+        inverse
+        ^ rotate_byte_left(inverse, 1)
+        ^ rotate_byte_left(inverse, 2)
+        ^ rotate_byte_left(inverse, 3)
+        ^ rotate_byte_left(inverse, 4)
+        ^ 0x63
+    )
+
+    return result
+
+
+def generate_sbox() -> tuple[int, ...]:
+    """
+    Generate the AES S-box using GF(2^8) inversion
+    and the affine transformation.
+    """
+    return tuple(sub_byte(value) for value in range(256))
+
+
+def generate_inverse_sbox(
+    sbox: tuple[int, ...]
+) -> tuple[int, ...]:
+    """
+    Generate the inverse AES S-box from the S-box.
+    """
+    if len(sbox) != 256:
+        raise ValueError("S-box must contain exactly 256 entries")
+
+    if any(
+        not isinstance(value, int)
+        or isinstance(value, bool)
+        or not 0 <= value <= 0xFF
+        for value in sbox
+    ):
+        raise ValueError("S-box entries must be bytes")
+
+    if len(set(sbox)) != 256:
+        raise ValueError("S-box must be a permutation of all bytes")
+
+    inverse = [0] * 256
+
+    for index, value in enumerate(sbox):
+        inverse[value] = index
+
+    return tuple(inverse)
+
+
+S_BOX = generate_sbox()
+INV_S_BOX = generate_inverse_sbox(S_BOX)

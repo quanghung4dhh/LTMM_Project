@@ -1,8 +1,19 @@
 
-from src.modern.aes import gf_multiply
 import pytest
 
-from src.modern.aes import bytes_to_state, state_to_bytes
+from src.modern.aes import (
+    bytes_to_state,
+    state_to_bytes,
+    gf_multiply,
+    gf_power,
+    gf_inverse,
+    rotate_byte_left,
+    sub_byte,
+    generate_sbox,
+    generate_inverse_sbox,
+    S_BOX,
+    INV_S_BOX,
+)
 
 
 def test_bytes_to_state_known_vector():
@@ -102,3 +113,51 @@ def test_gf_multiply_invalid_range():
 
     with pytest.raises(ValueError):
         gf_multiply(0x57, 256)
+
+
+def test_gf_power():
+    assert gf_power(0x02, 0) == 0x01
+    assert gf_power(0x02, 1) == 0x02
+    assert gf_power(0x02, 8) == 0x1B
+
+
+def test_gf_inverse():
+    assert gf_inverse(0x00) == 0x00
+
+    for value in range(1, 256):
+        inverse = gf_inverse(value)
+        assert gf_multiply(value, inverse) == 0x01
+
+
+def test_rotate_byte_left():
+    assert rotate_byte_left(0x01, 1) == 0x02
+    assert rotate_byte_left(0x80, 1) == 0x01
+    assert rotate_byte_left(0x53, 4) == 0x35
+
+
+def test_sub_byte_known_vectors():
+    assert sub_byte(0x00) == 0x63
+    assert sub_byte(0x53) == 0xED
+    assert sub_byte(0xFF) == 0x16
+
+
+def test_sbox_size():
+    assert len(S_BOX) == 256
+    assert len(INV_S_BOX) == 256
+
+
+def test_sbox_is_permutation():
+    assert len(set(S_BOX)) == 256
+
+
+def test_inverse_sbox():
+    for value in range(256):
+        assert INV_S_BOX[S_BOX[value]] == value
+
+
+def test_generate_sbox():
+    assert generate_sbox() == S_BOX
+
+
+def test_generate_inverse_sbox():
+    assert generate_inverse_sbox(S_BOX) == INV_S_BOX
