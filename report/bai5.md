@@ -164,7 +164,7 @@ F(R, K_i) = P(S(E(R) \oplus K_i))
 - 8 S-box được áp dụng độc lập cho tám nhóm đầu vào 6 bit. Kết quả của chung ghép lại thành chuỗi 32 bit
 - S-box giúp tạo tính phi tuyến, giúp tạo độ phức tạp cho mối quan hệ bản rõ, khóa và bản mã
 
-### 5.3.1. Thuật toán sinh khóa vòng
+### 5.3.3. Thuật toán sinh khóa vòng
 
 - DES sử dụng 16 khóa con, mỗi khóa có độ dài 48 bit. Các khóa con này được tạo ra từ khóa ban đầu thông qua quá trình sinh khóa vòng (key schedule)
 
@@ -210,3 +210,138 @@ K_1,K_2,\ldots,K_{16}
 ```
 
 - Mỗi khóa con có kích thước 48 bit và được sử dụng tương ứng trong một vòng mã hóa DES.
+
+## 5.4. Thiết kế và triển khai thuật toán
+
+### 5.4.1. Cấu trúc module:
+
+- Các chức năng được tổ chức trong module `src/modern/des.py`, bao gồm các phép hoán vị, thuật toán sinh khóa vòng, hàm F và quá trình mã hóa, giải mã.
+- Các nhóm chức năng chính:
+
+| Nhóm chức năng    | Các thành phần                                                                                                |
+| ----------------- | ------------------------------------------------------------------------------------------------------------- |
+| Hoán vị bit       | `permute()`, `initial_permutation()`, `final_permutation()`                                                   |
+| Sinh khóa vòng    | `permuted_choice_1()`, `split_key()`, `left_circular_shift()`, `permuted_choice_2()`, `generate_round_keys()` |
+| Hàm F             | `expand_right_half()`, `substitute()`, `permutation_p()`, `feistel_function()`                                |
+| Mã hóa và giải mã | `_crypt_block()`, `encrypt_block()`, `decrypt_block()`                                                        |
+| DES rút gọn       | `encrypt_block_rounds()`, `decrypt_block_rounds()`                                                            |
+
+- Việc chia chương trình thành các hàm độc lập giúp dễ dàng kiểm thử từng thành phần, thuận tiện cho việc phát hiện lỗi và bảo trì mã nguồn.
+
+### 5.4.2. Xây dựng hàm hoán vị
+
+- Trong DES, nhiều thao tác được thực hiện bằng cách lựa chọn và thay đổi vị trí các bit theo những bảng cố định. Để tránh lặp lại cùng một đoạn mã, chương trình xây dựng hàm tổng quát `permute()`.
+- Hàm nhận ba tham số:
+  - `value`: Giá trị đầu vào cần hoán vị.
+  - `table`: Bảng xác định thứ tự các bit đầu ra.
+  - `input_width`: Số bit của dữ liệu đầu vào.
+- Các vị trí trong bảng hoán vị được đánh số từ 1, tính từ bit có trọng số lớn nhất (MSB).
+- Thuật toán thực hiện lần lượt:
+
+1. Kiểm tra kiểu dữ liệu và kích thước đầu vào.
+2. Kiểm tra tính hợp lệ của bảng hoán vị.
+3. Duyệt qua từng vị trí trong bảng.
+4. Trích xuất bit tương ứng từ dữ liệu đầu vào.
+5. Ghép các bit thu được để tạo kết quả đầu ra.
+
+- Lưu đồ thuật toán:<br>
+  ![Permute DES](../assets/permute_des.png)
+  <br>
+- Từ hàm tổng quát này, chương trình triển khai các phép hoán vị đặc trưng của DES như IP, FP, PC-1, PC-2, E và P.
+- Việc sử dụng một hàm hoán vị chung giúp chương trình ngắn gọn, nhất quán và hạn chế lỗi khi xử lý các bảng bit.
+
+### 5.4.3. Xây dựng thuật toán sinh khóa vòng:
+
+- Chức năng sinh khóa vòng được triển khai trong hàm `generate_round_keys()`.
+- Đầu vào của hàm là khóa DES có kích thước 64 bit. Kết quả trả về là một tập gồm 16 khóa con, mỗi khóa có kích thước 48 bit.
+- Quá trình thực hiện gồm các bước:
+
+1. Sử dụng hàm `permuted_choice_1()` để thực hiện PC-1, tạo khóa hiệu dụng 56 bit.
+2. Sử dụng hàm `split_key()` để chia khóa thành hai nửa C0 và D0, mỗi nửa 28 bit.
+3. Dựa trên bảng `SHIFT_SCHEDULE`, thực hiện dịch vòng trái hai nửa khóa theo số bit tương ứng của từng vòng.
+4. Ghép hai nửa khóa thành chuỗi 56 bit.
+5. Sử dụng hàm `permuted_choice_2()` để thực hiện PC-2 và thu được khóa con 48 bit.
+6. Lặp lại quá trình trên 16 lần để tạo đủ 16 khóa con.
+
+- Các khóa con được lưu trong một tuple theo thứ tự từ K1 đến K16. Kết quả này được sử dụng trong quá trình mã hóa và giải mã DES.
+- Lưu đồ thuật toán: <br>
+  ![Round Key DES](../assets/round_keys_des.png)
+  <br>
+
+### 5.4.3 Xây dựng hàm F và S-box
+
+- Hàm F được triển khai trong `feistel_function()`. Hàm nhận nửa phải 32 bit và khóa con 48 bit, sau đó trả về kết quả 32 bit.
+- Quá trình xử lý được chia thành các bước:
+
+**Bước 1: Mở rộng dữ liệu**
+
+- Hàm `expand_right_half()` sử dụng bảng E để mở rộng dữ liệu từ 32 bit lên 48 bit.
+
+**Bước 2: XOR với khóa con**
+
+- Kết quả mở rộng được thực hiện phép XOR với khóa con tương ứng của vòng hiện tại.
+
+**Bước 3: Thay thế qua S-box**
+
+- Hàm `substitute()` thực hiện phép thay thế thông qua tám S-box.
+- Chương trình lần lượt lấy tám nhóm 6 bit từ đầu vào 48 bit. Với mỗi nhóm:
+  - Hai bit ngoài cùng xác định hàng trong bảng S-box.
+  - Bốn bit ở giữa xác định cột trong bảng S-box.
+  - Giá trị tại vị trí tương ứng được chuyển thành 4 bit đầu ra.
+- Sau khi xử lý đủ tám nhóm, chương trình thu được kết quả 32 bit.
+
+**Bước 4: Hoán vị P**
+
+- Hàm `permutation_p()` sử dụng bảng P để thay đổi vị trí các bit của kết quả S-box.
+- Cuối cùng, hàm F trả về kết quả 32 bit để sử dụng trong phép XOR của vòng Feistel.
+- Lưu đồ thuật toán: <br>
+  ![F Funtion](../assets/f_function_des.png)
+  <br>
+
+### 5.4.4 Xây dựng hàm mã hóa và giải mã:
+
+- Quá trình mã hóa và giải mã một khối dữ liệu được tổ chức trong hàm `_crypt_block()`.
+- Hàm nhận các tham số:
+  - `block`: Khối dữ liệu đầu vào 64 bit.
+  - `key`: Khóa DES 64 bit.
+  - `rounds`: Số vòng Feistel cần thực hiện.
+  - `decrypt`: Xác định chế độ mã hóa hoặc giải mã.
+
+- Quá trình xử lý:
+
+1. Sinh 16 khóa con từ khóa đầu vào bằng `generate_round_keys()`.
+2. Lựa chọn số lượng khóa con tương ứng với số vòng cần thực hiện.
+3. Nếu ở chế độ giải mã, đảo ngược thứ tự các khóa con.
+4. Thực hiện hoán vị đầu IP.
+5. Chia khối dữ liệu thành hai nửa trái và phải, mỗi nửa 32 bit.
+6. Lặp qua các khóa con và thực hiện biến đổi Feistel:
+
+```math
+\begin{aligned}
+L_i &= R_{i-1}
+\\
+R_i &= L_{i-1} \oplus F(R_{i-1},K_i)
+\end{aligned}
+
+```
+
+7. Sau vòng cuối, hoán đổi hai nửa dữ liệu.
+8. Thực hiện hoán vị cuối FP để thu được kết quả 64 bit.
+
+- Hai hàm `encrypt_block()` và `decrypt_block()` lần lượt gọi bộ xử lý chung với 16 vòng Feistel. Nhờ đặc điểm của cấu trúc Feistel, quá trình giải mã chỉ cần sử dụng các khóa con theo thứ tự ngược lại.
+- Lưu đồ thuật toán mã hóa: <br>
+  ![DES encryption](../assets/DES_encrypt.png)
+  <br>
+- Lưu đồ thuật toán giải mã: <br>
+  ![DES decryption](../assets/DES_decrypt.png)
+  <br>
+
+### 5.4.5 Triển khai DES rút gọn
+
+- Để phục vụ yêu cầu phân tích mật mã bằng phương pháp vét cạn, chương trình bổ sung khả năng thực hiện DES với số vòng nhỏ hơn 16.
+- Hai hàm được sử dụng là:
+- `encrypt_block_rounds()`: Mã hóa một khối dữ liệu với số vòng tùy chọn.
+- `decrypt_block_rounds()`: Giải mã một khối dữ liệu với số vòng tùy chọn.
+- Cả hai hàm sử dụng chung bộ xử lý `_crypt_block()`, trong đó tham số `rounds` quyết định số vòng Feistel được thực hiện.
+- Trong phạm vi chương trình, DES rút gọn sử dụng các khóa con đầu tiên được sinh từ lịch khóa DES tiêu chuẩn. Khi giải mã, thứ tự các khóa con được đảo ngược.
+- Cách triển khai này cho phép thử nghiệm thuật toán với số vòng từ 1 đến 16, đồng thời tạo cơ sở để xây dựng chương trình tấn công vét cạn trên một không gian khóa được giới hạn.
