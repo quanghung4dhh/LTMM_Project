@@ -1,4 +1,5 @@
 
+from src.modern.aes import gf_multiply
 import pytest
 
 from src.modern.aes import bytes_to_state, state_to_bytes
@@ -61,3 +62,43 @@ def test_state_to_bytes_invalid_byte():
 
     with pytest.raises(ValueError):
         state_to_bytes(state)
+
+
+def test_gf_multiply_known_vector():
+    # Standard AES finite-field multiplication example.
+    assert gf_multiply(0x57, 0x13) == 0xFE
+
+
+def test_gf_multiply_by_zero():
+    assert gf_multiply(0x57, 0x00) == 0x00
+    assert gf_multiply(0x00, 0x57) == 0x00
+
+
+def test_gf_multiply_by_one():
+    assert gf_multiply(0x57, 0x01) == 0x57
+    assert gf_multiply(0xFF, 0x01) == 0xFF
+
+
+def test_gf_multiply_commutative():
+    assert gf_multiply(0x57, 0x83) == gf_multiply(0x83, 0x57)
+
+
+def test_gf_multiply_reduction():
+    # 0x80 * x = 0x1B in GF(2^8).
+    assert gf_multiply(0x80, 0x02) == 0x1B
+
+
+def test_gf_multiply_invalid_type():
+    with pytest.raises(TypeError):
+        gf_multiply("57", 0x13)
+
+    with pytest.raises(TypeError):
+        gf_multiply(0x57, True)
+
+
+def test_gf_multiply_invalid_range():
+    with pytest.raises(ValueError):
+        gf_multiply(-1, 0x13)
+
+    with pytest.raises(ValueError):
+        gf_multiply(0x57, 256)
