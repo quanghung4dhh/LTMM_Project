@@ -33,9 +33,11 @@
 - Tại vòng thứ i hai nửa dữ liệu được cập nhật theo công thức
 
 ```math
-L_{i} = R_{i-1}
-
-R_i = L_{i-1} \oplus F(R_{i-1}, K_i)
+\begin{aligned}
+L_{i} &= R_{i-1}
+\\
+R_i &= L_{i-1} \oplus F(R_{i-1}, K_i)
+\end{aligned}
 ```
 
 - Trong đó:
