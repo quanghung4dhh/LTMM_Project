@@ -53,4 +53,5 @@ R_i = L_{i-1} \oplus F(R_{i-1}, K_i)
 5. Thực hiện hoán vị cuối FP để thu được bản mã 64 bit
 
 - Quá trình giải mã có cấu trúc tương tự quá trình mã hóa. Điêm khác là các khóa con được sử dụng theo thứ tự ngược lại, từ K16 đến K1
-- Do đó, DES có thể sử dụng chung cấu trúc xử lý cho cả mã hóa và giải mã
+- Do đó, DES có thể sử dụng chung cấu trúc xử lý cho cả mã hóa và giải mã <br>
+  ![DES](../assets/des_progress.png)<br>
