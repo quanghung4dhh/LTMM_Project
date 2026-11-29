@@ -411,3 +411,13 @@ N = 2^k
 
 - Lưu đồ thuật toán: <br>
   ![Brute Force DES](../assets/brute_force_des.png)
+
+- Bảng kết quả thực nghiệm:
+
+| Số bit khóa (key_bits) | Số khóa cần thử | Thời gian trung vị (giây) | Tìm thấy khóa |
+| ---------------------- | --------------- | ------------------------- | ------------- |
+| 8                      | 256             | 0.049807                  | Có            |
+| 10                     | 1,024           | 0.205518                  | Có            |
+| 12                     | 4,096           | 0.820439                  | Có            |
+| 14                     | 16,384          | 3.296661                  | Có            |
+
