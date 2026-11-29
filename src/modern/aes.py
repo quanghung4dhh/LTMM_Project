@@ -223,3 +223,31 @@ def generate_inverse_sbox(
 
 S_BOX = generate_sbox()
 INV_S_BOX = generate_inverse_sbox(S_BOX)
+
+
+def sub_bytes(state: list[list[int]]) -> list[list[int]]:
+    """
+    Apply AES SubBytes transformation to the State matrix.
+
+    Each byte is substituted using the AES S-box.
+    """
+    state_to_bytes(state)  # Validate State dimensions and values.
+
+    return [
+        [S_BOX[value] for value in row]
+        for row in state
+    ]
+
+
+def inv_sub_bytes(state: list[list[int]]) -> list[list[int]]:
+    """
+    Apply AES InvSubBytes transformation to the State matrix.
+
+    Each byte is substituted using the inverse AES S-box.
+    """
+    state_to_bytes(state)  # Validate State dimensions and values.
+
+    return [
+        [INV_S_BOX[value] for value in row]
+        for row in state
+    ]
