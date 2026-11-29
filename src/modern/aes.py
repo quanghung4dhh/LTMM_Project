@@ -287,3 +287,99 @@ def inv_shift_rows(state: list[list[int]]) -> list[list[int]]:
         else state[row][:]
         for row in range(4)
     ]
+
+
+def mix_columns(state: list[list[int]]) -> list[list[int]]:
+    """
+    Apply AES MixColumns transformation.
+
+    Each column is multiplied by the fixed AES
+    MixColumns matrix in GF(2^8).
+    """
+    state_to_bytes(state)
+
+    result = [[0] * 4 for _ in range(4)]
+
+    for column in range(4):
+        a0 = state[0][column]
+        a1 = state[1][column]
+        a2 = state[2][column]
+        a3 = state[3][column]
+
+        result[0][column] = (
+            gf_multiply(0x02, a0)
+            ^ gf_multiply(0x03, a1)
+            ^ a2
+            ^ a3
+        )
+
+        result[1][column] = (
+            a0
+            ^ gf_multiply(0x02, a1)
+            ^ gf_multiply(0x03, a2)
+            ^ a3
+        )
+
+        result[2][column] = (
+            a0
+            ^ a1
+            ^ gf_multiply(0x02, a2)
+            ^ gf_multiply(0x03, a3)
+        )
+
+        result[3][column] = (
+            gf_multiply(0x03, a0)
+            ^ a1
+            ^ a2
+            ^ gf_multiply(0x02, a3)
+        )
+
+    return result
+
+
+def inv_mix_columns(state: list[list[int]]) -> list[list[int]]:
+    """
+    Apply AES InvMixColumns transformation.
+
+    This is the inverse of MixColumns and uses
+    the inverse AES matrix in GF(2^8).
+    """
+    state_to_bytes(state)
+
+    result = [[0] * 4 for _ in range(4)]
+
+    for column in range(4):
+        a0 = state[0][column]
+        a1 = state[1][column]
+        a2 = state[2][column]
+        a3 = state[3][column]
+
+        result[0][column] = (
+            gf_multiply(0x0E, a0)
+            ^ gf_multiply(0x0B, a1)
+            ^ gf_multiply(0x0D, a2)
+            ^ gf_multiply(0x09, a3)
+        )
+
+        result[1][column] = (
+            gf_multiply(0x09, a0)
+            ^ gf_multiply(0x0E, a1)
+            ^ gf_multiply(0x0B, a2)
+            ^ gf_multiply(0x0D, a3)
+        )
+
+        result[2][column] = (
+            gf_multiply(0x0D, a0)
+            ^ gf_multiply(0x09, a1)
+            ^ gf_multiply(0x0E, a2)
+            ^ gf_multiply(0x0B, a3)
+        )
+
+        result[3][column] = (
+            gf_multiply(0x0B, a0)
+            ^ gf_multiply(0x0D, a1)
+            ^ gf_multiply(0x09, a2)
+            ^ gf_multiply(0x0E, a3)
+        )
+
+    return result
