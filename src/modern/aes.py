@@ -383,3 +383,121 @@ def inv_mix_columns(state: list[list[int]]) -> list[list[int]]:
         )
 
     return result
+
+
+def add_round_key(
+    state: list[list[int]],
+    round_key: bytes,
+) -> list[list[int]]:
+    """
+    Apply the AES AddRoundKey transformation.
+
+    The State is XORed with a 16-byte round key.
+    """
+    state_to_bytes(state)
+
+    key_state = bytes_to_state(round_key)
+
+    return [
+        [
+            state[row][column] ^ key_state[row][column]
+            for column in range(4)
+        ]
+        for row in range(4)
+    ]
+
+
+def rot_word(word: bytes) -> bytes:
+    """
+    Rotate a 4-byte word left by one byte.
+    """
+    if not isinstance(word, bytes):
+        raise TypeError("word must be bytes")
+
+    if len(word) != 4:
+        raise ValueError("word must contain exactly 4 bytes")
+
+    return word[1:] + word[:1]
+
+
+def sub_word(word: bytes) -> bytes:
+    """
+    Apply the AES S-box to each byte of a 4-byte word.
+    """
+    if not isinstance(word, bytes):
+        raise TypeError("word must be bytes")
+
+    if len(word) != 4:
+        raise ValueError("word must contain exactly 4 bytes")
+
+    return bytes(S_BOX[value] for value in word)
+
+
+RCON = (
+    0x00,
+    0x01,
+    0x02,
+    0x04,
+    0x08,
+    0x10,
+    0x20,
+    0x40,
+    0x80,
+    0x1B,
+    0x36,
+)
+
+
+def expand_key(key: bytes) -> list[bytes]:
+    """
+    Expand a 128-bit AES key into 11 round keys.
+
+    AES-128 generates 44 words (4 bytes each),
+    which are grouped into 11 round keys.
+    """
+    if not isinstance(key, bytes):
+        raise TypeError("key must be bytes")
+
+    if len(key) != 16:
+        raise ValueError("AES-128 key must contain exactly 16 bytes")
+
+    # Split the original key into four 4-byte words.
+    words = [
+        key[i:i + 4]
+        for i in range(0, 16, 4)
+    ]
+
+    # Generate the remaining 40 words.
+    for i in range(4, 44):
+        temp = words[i - 1]
+
+        if i % 4 == 0:
+            # RotWord
+            temp = rot_word(temp)
+
+            # SubWord
+            temp = sub_word(temp)
+
+            # XOR the first byte with Rcon.
+            temp = bytes([
+                temp[0] ^ RCON[i // 4],
+                temp[1],
+                temp[2],
+                temp[3],
+            ])
+
+        # W[i] = W[i-4] XOR temp
+        new_word = bytes(
+            words[i - 4][j] ^ temp[j]
+            for j in range(4)
+        )
+
+        words.append(new_word)
+
+    # Group every four words into one 16-byte round key.
+    round_keys = [
+        b"".join(words[4 * round_index:4 * round_index + 4])
+        for round_index in range(11)
+    ]
+
+    return round_keys

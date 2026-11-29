@@ -19,6 +19,11 @@ from src.modern.aes import (
     inv_sub_bytes,
     mix_columns,
     inv_mix_columns,
+    add_round_key,
+    rot_word,
+    sub_word,
+    expand_key,
+    RCON,
 )
 
 
@@ -293,7 +298,7 @@ def test_mix_columns_known_vector():
     ]
 
     expected = [
-        [0x04, 0xE5, 0x48, 0x28],
+        [0x04, 0xE0, 0x48, 0x28],
         [0x66, 0xCB, 0xF8, 0x06],
         [0x81, 0x19, 0xD3, 0x26],
         [0xE5, 0x9A, 0x7A, 0x4C],
@@ -304,7 +309,7 @@ def test_mix_columns_known_vector():
 
 def test_inv_mix_columns_known_vector():
     state = [
-        [0x04, 0xE5, 0x48, 0x28],
+        [0x04, 0xE0, 0x48, 0x28],
         [0x66, 0xCB, 0xF8, 0x06],
         [0x81, 0x19, 0xD3, 0x26],
         [0xE5, 0x9A, 0x7A, 0x4C],
@@ -339,3 +344,65 @@ def test_mix_columns_invalid_state():
 
     with pytest.raises(ValueError):
         inv_mix_columns([[0x100] * 4 for _ in range(4)])
+
+
+def test_rot_word():
+    assert rot_word(bytes.fromhex("09CF4F3C")) == bytes.fromhex(
+        "CF4F3C09"
+    )
+
+
+def test_sub_word():
+    assert sub_word(bytes.fromhex("CF4F3C09")) == bytes.fromhex(
+        "8A84EB01"
+    )
+
+
+def test_add_round_key():
+    plaintext = bytes.fromhex(
+        "00112233445566778899AABBCCDDEEFF"
+    )
+
+    key = bytes.fromhex(
+        "000102030405060708090A0B0C0D0E0F"
+    )
+
+    state = bytes_to_state(plaintext)
+
+    result = add_round_key(state, key)
+
+    expected = bytes(
+        a ^ b for a, b in zip(plaintext, key)
+    )
+
+    assert state_to_bytes(result) == expected
+
+
+def test_expand_key_known_vector():
+    key = bytes.fromhex(
+        "000102030405060708090A0B0C0D0E0F"
+    )
+
+    round_keys = expand_key(key)
+
+    assert len(round_keys) == 11
+
+    assert round_keys[0] == key
+
+    assert round_keys[1] == bytes.fromhex(
+        "D6AA74FDD2AF72FADAA678F1D6AB76FE"
+    )
+
+    assert round_keys[10] == bytes.fromhex(
+        "13111D7FE3944A17F307A78B4D2B30C5"
+    )
+
+
+def test_expand_key_invalid_length():
+    with pytest.raises(ValueError):
+        expand_key(b"short")
+
+
+def test_expand_key_invalid_type():
+    with pytest.raises(TypeError):
+        expand_key("000102030405060708090A0B0C0D0E0F")
