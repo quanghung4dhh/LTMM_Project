@@ -157,10 +157,192 @@ a\times a^{254}=1
 
 - Riêng phần tử 0 không có nghịch đảo nhân. Tuy nhiên, trong quá trình xây dựng S-Box AES, giá trị đầu vào 0 được quy ước ánh xạ thành 0 ở bước tìm nghịch đảo trước khi thực hiện biến đổi affine.
 
-### 6.2.5 Vai trò của $GF(2^8)$ tròn AES:
+### 6.2.5 Vai trò của $GF(2^8)$ trong AES:
 
-- Các phép toán trên trường hữu hạn GF(2⁸) là nền tảng cho nhiều thành phần quan trọng của AES:
-  - S-Box: Sử dụng phép nghịch đảo nhân trong GF(2⁸), sau đó thực hiện biến đổi affine để tạo giá trị thay thế cho từng byte.
-  - MixColumns: Sử dụng phép nhân và phép XOR trong GF(2⁸) để biến đổi từng cột của ma trận State.
+- Các phép toán trên trường hữu hạn $GF(2^8)$ là nền tảng cho nhiều thành phần quan trọng của AES:
+  - S-Box: Sử dụng phép nghịch đảo nhân trong $GF(2^8)$, sau đó thực hiện biến đổi affine để tạo giá trị thay thế cho từng byte.
+  - MixColumns: Sử dụng phép nhân và phép XOR trong $GF(2^8)$ để biến đổi từng cột của ma trận State.
   - InvMixColumns: Sử dụng các phép toán tương tự với ma trận nghịch đảo để khôi phục State trước bước MixColumns.
-- Như vậy, việc triển khai chính xác các phép toán trên GF(2⁸) là điều kiện quan trọng để bảo đảm các bước biến đổi của AES hoạt động đúng theo tiêu chuẩn.
+- Như vậy, việc triển khai chính xác các phép toán trên $GF(2^8)$ là điều kiện quan trọng để bảo đảm các bước biến đổi của AES hoạt động đúng theo tiêu chuẩn.
+
+## 6.3 Các phép biến đổi trong AES:
+
+- Trong quá trình mã hóa, AES sử dụng bốn phép biến đổi chính để xử lý ma trận State. Mỗi phép biến đổi đảm nhiệm một vai trò riêng, bao gồm thay thế byte, dịch chuyển vị trí byte, khuếch tán dữ liệu và kết hợp khóa vòng
+
+### 6.3.1 Phép thay thế byte SubBytes
+
+- SubBytes là phép biến đổi phi tuyến trong AES. Phép biến đổi này thay thế từng byte của ma trận State bằng một giá trị tương ứng trong bảng thay thế S-box (Substitution Box)
+- Với mỗi byte đầu vào (a), giá trị đầu ra được xác định bởi:
+
+```math
+b = S(a)
+```
+
+- Trong đó:
+  - a: Byte đầu vào
+  - b: Byte sau khi thay thế
+  - S: Bảng S-Box gồm 256 phần tử
+- S-box AES được xây dựng thông qua 2 bước:
+
+1. TÌm nghịch đảo nhân của byte đầu vào trong trường hữu hạn $GF(2^8)$. Với đầu vào bằng 0, giá trị nghịch đảo quy ước là 0
+2. Thực hiện phép biến đổi affine trên kết quả nghịch đảo
+
+- Phép biến đổi affine có thể biểu diễn bằng công thức:
+
+```math
+b_i = a_i' \oplus a_{(i+4)\bmod 8}\oplus
+a_{(i+5)\bmod 8}\oplus
+a_{(i+6)\bmod 8}\oplus
+a_{(i+7)\bmod 8}\oplus c_i
+```
+
+- Trong đó:
+  - $a_i'$: Bit thứ i của byte sau khi tìm nghịch đảo
+  - $c_i$: Bit thứ i của hằng số 0x63
+  - Các chỉ số được tính theo modulo 8
+- Sau khi thwục hiện phép biến đổi ta thu được đầu ra của S-box
+- Trong quá trình giải mã, AES sử dụng bảng nghịch đảo Inverse S-box để khôi phục giá trị ban đầu:
+
+```math
+a=S^{-1}(b)
+```
+
+- Trong chương trình, phép biến đổi này được triển khai thông qua các hàm:
+  - sub_byte(): Thực hiện thay thế một byte
+  - generate_sbox(): Sinh bảng S-Box
+  - generate_inverse_sbox(): Sinh bảng nghịch đảo S-box
+  - sub_bytes(): Thực hiện SubBytes trên toàn bộ ma trận State
+
+### 6.3.2. Phép dịch hàng ShiftRows:
+
+- ShiftRows là phép biến đổi thực hiện dịch vòng các byte trên từng hàng của ma trận State. Phép biến dổi này giúp thay đổi vị trí các byte, tạo sự phân tán dữ liệu giữa các cột
+- Quy tắc dịch hàng được thực hiện:
+  - Hàng thứ 0: Giữ nguyên
+  - Hàng thứ 1: Dịch vòng sang trái 1 byte
+  - Hàng thứ 2: Dịch vòng sang trái 2 byte
+  - Hàng thứ 3: Dịch vòng sang trái 3 byte
+- Có thể biểu diễn phép biến đổi như sau:
+
+```math
+s'_{r,c}=s_{r,(c+r)\bmod 4}
+```
+
+- Trong đó:
+  - $s_{r,c}$: Phần tử tại hàng r, cột c trước khi biến đổi
+  - $s'_{r,c}$: Phần tử tại hàng r, cột c sau khi biến đổi
+
+- Phép dịch vòng không làm thay đổi giá trị của các byte mà chỉ thay đổi vị trí của chúng
+- Trong quá trình giải mã, phép InvShiftRows thực hiện dịch vòng sang phải với số byte tương ứng:
+  - Hàng thứ 0: Giữ nguyên
+  - Hàng thứ 1: Dịch vòng phải 1 byte
+  - Hàng thứ 2: Dịch vòng phải 2 byte
+  - Hàng thứ 3: Dịch vòng phải 3 byte
+- Trong chương trình, phép biến đổi được triển khai bằng:
+  - shift_rows(): Thực hiện dịch vòng sang trái
+  - inv_shift_rows(): Thực hiện dịch vòng sang phải
+
+### 6.3.3 Phép trộn cột MixColumns
+
+- MixColumns là phép biến đổi tuyến tính, thực hiện trên từng cột của ma trận State. Mỗi cột gồm bốn byte được xem như một vector và được nhân với một ma trận cố định trong $GF(2^8)$.
+
+- Ma trận sử dụng trong phép MixColumns:
+
+```math
+M =
+\begin{bmatrix}
+02 & 03 & 01 & 01\\
+01 & 02 & 03 & 01\\
+01 & 01 & 02 & 03\\
+03 & 01 & 01 & 02\\
+\end{bmatrix}
+```
+
+- Với một cột đầu vào:
+
+```math
+A=
+\begin{bmatrix}
+a_0\\
+a_1\\
+a_2\\
+a_3
+\end{bmatrix}
+```
+
+- Kết quả sau khi thực hiện MixColumns được xác định bởi:
+
+```math
+M
+\begin{bmatrix}
+a_0\\
+a_1\\
+a_2\\
+a_3\\
+\end{bmatrix}
+```
+
+- Các phép nhân và phép cộng trong công thức trên đều được thực hiện trong $GF(2^8)$
+- Cụ thể:
+
+```math
+b_0=02\cdot a_0\oplus03\cdot a_1\oplus a_2\oplus a_3\\
+b_1=a_0\oplus02\cdot a_1\oplus03\cdot a_2\oplus a_3\\
+b_2=a_0\oplus a_1\oplus02\cdot a_2\oplus03\cdot a_3\\
+b_3=03\cdot a_0\oplus a_1\oplus a_2\oplus02\cdot a_3\\
+```
+
+- Phép biến đổi này làm cho mỗi byte đầu ra phụ thuộc vào cả bốn byte đầu vào trong cùng một cột, qua đó làm tăng tính khuếch tán
+- Trong quá trình giải mã, AES sử dụng phép InvMixColumns với ma trận nghịch đảo:
+
+```math
+\begin{bmatrix}
+0E & 0B & 0D & 09\\
+09 & 0E & 0B & 0D\\
+0D & 09 & 0E & 0B\\
+0B & 0D & 09 & 0E
+\end{bmatrix}
+```
+
+- Các phần tử của ma trận được biểu diễn ở hệ thập lục phân và các phép toán vẫn được thực hiện trong trường $GF(2^8)$
+
+- Trong chương trình, phép biến đổi được triển khai bằng:
+  - mix_columns(): Thực hiện phép trộn cột
+  - inv_mix_columns(): Thực hiện trộn cột nghịch đảo
+
+### 6.3.4. Phép cộng khóa vòng AddRoundKey
+
+- AddRoundKey là phép biến đổi kết hợp dữ liệu State với khóa vòng tương ứng. Phép biến đổi này thực hiện XOR giữa từng byte của State và byte tương ứng trong khóa vòng
+- Với State S và khóa vòng K, kết quả được xác định bởi:
+
+```math
+S'=S\oplus K
+```
+
+- Trong đó, State và khóa vòng đều có kích thước 128 bit, được biểu diễn dưới dạng ma trận 4x4 byte
+- Phép XOR có tính chất:
+
+```math
+A\oplus B\oplus B = A
+```
+
+- Do đó, khi thực hiện XOR với cùng một khóa vòng lần thứ hai, dữ liệu ban đầu sẽ được khôi phục
+- Trong AES-128, AddRoundKey được thực hiện tại các vị trí sau:
+  - Trước vòng mã hóa thứ nhất: Sử dụng khóa vòng thứ 0
+  - Sau mỗi vòng chính: Sử dụng khóa vòng tương ứng từ 1 đến 9
+  - Sau vòng cuối: Sử dụng khóa vòng thứ 10
+- Như vật, AES-128 sử dụng tổng cộng 11 khóa vòng trong quá trình mã hóa
+- Trong chương trình, phép biến đổi được triển khai thông qua hàm add_round_key(state, round_key)
+
+### 6.3.5 Tổng kết các phép biến đổi
+
+- Mật mã AES sử dụng 4 phép biến đổi trên để mã hóa dữ liệu:
+
+  | Phép biến đổi | Chức năng chính              | Hàm dùng trong chương trình |
+  | ------------- | ---------------------------- | --------------------------- |
+  | SubBytes      | Thay thế Byte bằng S-box     | sub_bytes()                 |
+  | ShiftRows     | Dịch vòng các hàng của State | shift_rows()                |
+  | MixColumns    | Trộn dữ liệu trong từng cột  | mix_columns()               |
+  | AddRoundKey   | XOR State với khóa vòng      | add_round_key()             |
+
+- Trong quá trình giải mã, AES sử dụng các phép biến đổi nghịch đảo tương ứng, gồm InvSubBytes, InvShiftRows và InvMixColumns. Riêng AddRoundKey vẫn sử dụng phép XOR với khóa vòng, nhưng các khóa được áp dụng theo thứ tự ngược lại
+- Sự phối hợp giữa các phép biến đổi thay thế, dịch chuyển, trộn cột và kết hợp khóa giúp AES tạo ra quá trình mã hóa có tính phi tuyến và khuếch tán dữ liệu.
