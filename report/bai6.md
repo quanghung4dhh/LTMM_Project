@@ -346,3 +346,113 @@ A\oplus B\oplus B = A
 
 - Trong quá trình giải mã, AES sử dụng các phép biến đổi nghịch đảo tương ứng, gồm InvSubBytes, InvShiftRows và InvMixColumns. Riêng AddRoundKey vẫn sử dụng phép XOR với khóa vòng, nhưng các khóa được áp dụng theo thứ tự ngược lại
 - Sự phối hợp giữa các phép biến đổi thay thế, dịch chuyển, trộn cột và kết hợp khóa giúp AES tạo ra quá trình mã hóa có tính phi tuyến và khuếch tán dữ liệu.
+
+## 6.4 Thuật toán sinh khóa vòng (Key Expansion)
+
+### 6.4.1. Mục đích của thuật toán sinh khóa
+
+- Trong AES, mỗi vòng mã hóa sử dụng một khóa vòng (Round Key) để thực hiện phép biến đổi AddRoundKey
+- Thay vì sử dụng trực tiếp khóa bí mật ban đầu cho tất cả các vòng, AES sử dụng thuật toán sinh khóa vòng (Key Expansion) để tạo ra các khóa con từ khóa đầu vào
+- Đối với AES-128, khóa đầu vào có kích thước 128 bit, tương đương 16 byte. Thuật toán Key Expansion giúp tạo ra 44 từ, mỗi từ kích thước 32 bit, tương đương 4 byte
+- Cứ bốn từ liên tiếp được ghép lại thành một khóa vòng có kích thước 128 bit. Do đó, AES-128 tạo ra tổng cộng 11 kháo vòng, bao gồm khóa ban đầu và 10 khóa sử dụng trong các vòng mã hóa
+
+### 6.4.2 Cấu trúc các từ khóa
+
+- Khóa đầu vào 128 bit được chia thành 4 từ ban đầu
+
+```math
+w_0, w_1, w_2, w_3
+```
+
+- Mỗi từ có kích thước 4 byte. Các từ tiếp theo được tính toán lần lượt cho đến $w_{43}$
+- Mỗi khóa vòng được tạo thành bốn từ liên tiếp:
+
+```math
+K_r = w_{4r}\parallel w_{4r+1}\parallel w_{4r+2}\parallel w_{4r+3}
+```
+
+- Trong đó:
+  - $K_r$: Khóa vòng thứ r
+  - $w_i$: Từ thứ i trong dãy khóa mở rộng
+- Với AES-128, chỉ số vòng r chạy từ 0 đến 10
+
+### 6.4.3 Các phép toán sử dụng trong Key Expansion
+
+- 3 thành phần chính:
+
+#### 6.4.3.1 RotWord
+
+- RotWord thực hiện dịch vòng trái 1 byte đối với một từ gồm 4 byte
+- Nếu từ đầu vào là:
+
+```math
+a_0,a_1,a_2,a_3
+```
+
+- Sau khi thực hiện RotWord, kết quả là:
+
+```math
+a_1,a_2,a_3,a_0
+```
+
+- Trong chương trình, phép biến đổi này được triển khai bằng hàm rot_word()
+
+#### 6.4.3.2 SubWord
+
+- SubWord thực hiện phép thay thế S-Box đối với từng byte trong một từ 4 byte.
+- Mỗi byte được thay thế bằng giá trị tương ứng trong bảng S-Box của AES
+- Phép biến đổi này tạo ra tính phi tuyến cho quá trình sinh khóa
+- Trong chương trình, hàm sub_word() đảm nhiệm chức năng này
+
+#### 6.4.3.2 Rcon (Round Constant)
+
+- Rcon là dãy hằng số vòng được sử dụng trong quá trình sinh khóa
+- Mỗi hằng số Rcon có kích thước 4 byte, trong đó byte đầu tiên mang giá trị hằng số vòng, ba byte còn lại bằng 0
+- Với AES-128, các giá trị byte đầu tiên của Rcon từ vòng 1 đến vòn 10 lần lượt là:
+
+```math
+01,02,04,08,10,20,40,80,1B,36
+```
+
+- Các hằng số này được sử dụng để tạo sự khác biệt giữa các nhóm khóa trong quá trình mở rộng khóa
+- Trong chương trình, dãy hằng số được lưu trong biến RCON
+
+### 6.4.4 Quy tắc sinh các từ khóa
+
+- Sau khi có bốn từ khóa ban đầu $w_0,w_1,w_2,w_3$, các từ khóa $w_i$ tiếp theo được tính theo hai trường hợp
+
+1. Trường hợp 1: Khi i chia hết cho 4
+
+- Thực hiện lần lượt RotWord, SubWord và XOR với hằng số Rcon:
+
+```math
+temp=SubWord(RotWord(w_{i-1}))\oplus Rcon_{i/4}
+```
+
+- Sau đó tính từ khóa mới:
+
+```math
+w_i=w_{i-4}\oplus temp
+```
+
+2. Trường hợp 2: Khi i không chia hết cho 4
+
+- Không cần thực hiện RotWord, SubWord và XOR với Rcon
+- Từ mới được xác định trực tiếp:
+
+```math
+w_i = w_{i-4}\oplus w_{i-1}
+```
+
+- Hai quy tắc trên được lặp lại cho đến khi tạo đủ 44 từ, từ $w_0$ đến $w_{43}$
+
+### 6.4.5. Triển khai thuật toán trong chương trình
+
+- Trong dự án, thuật toán Key Expansion được triển khai thông qua các phần
+  - rot_word(): Thực hiện dịch vòng trái 1 byte đối với từ 4 byte
+  - sub_word(): Thay thế từng byte bằng giá trị tương ứng trong S-box
+  - RCON: Lưu trữ các hằng số vòng
+  - expand_key(): Thực hiện toàn bộ quá trình mở rộng khóa và tạo ra 11 khóa vòng
+- Hàm expand_key() nhận khóa đầu vào 16 byte, chia thành bốn từ ban đầu, sau đó tính toán lần lượt các từ còn lại theo quy tắc Key Expansion
+- Sau khi tạo đủ 44 từ, chương trình ghép từng nhóm bốn từ thành một khóa vòng 16 byte và trả về danh sách gồm 11 khóa vòng
+- Sau đó, 11 khóa vòng này sẽ được sử dụng để mã hóa và giải mã AES-128
