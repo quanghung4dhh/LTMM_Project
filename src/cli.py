@@ -22,6 +22,15 @@ from src.classical.hill import (
     hill_decrypt,
 )
 
+from src.classical.transposition import (
+    rail_fence_encrypt,
+    rail_fence_decrypt,
+    columnar_encrypt,
+    columnar_decrypt,
+    double_columnar_encrypt,
+    double_columnar_decrypt,
+)
+
 
 def show_main_menu() -> None:
     """Display the main menu."""
@@ -64,6 +73,21 @@ def read_matrix() -> list[list[int]]:
         raise ValueError("Matrix must be square.")
 
     return matrix
+
+
+def read_permutation(prompt: str) -> list[int]:
+    """Read a permutation key from comma-separated integers.
+
+    Example: 3,1,4,2
+    """
+    raw = input(prompt).strip()
+
+    try:
+        return [int(value.strip()) for value in raw.split(",")]
+    except ValueError as error:
+        raise ValueError(
+            "Permutation must contain comma-separated integers."
+        ) from error
 
 
 def show_substitution_menu() -> None:
@@ -189,7 +213,7 @@ def main() -> None:
             run_substitution_menu()
 
         elif choice == "2":
-            print("\nTransposition Ciphers - Coming next.")
+            run_transposition_menu()
 
         elif choice == "3":
             print("\nModern Ciphers - Coming next.")
@@ -203,6 +227,102 @@ def main() -> None:
 
         else:
             print("\nInvalid choice. Please select 1-5.")
+
+
+def show_transposition_menu() -> None:
+    """Display available transposition ciphers."""
+    print("\n" + "=" * 50)
+    print("          TRANSPOSITION CIPHERS")
+    print("=" * 50)
+    print("1. Rail Fence Cipher")
+    print("2. Columnar Transposition")
+    print("3. Double Columnar Transposition")
+    print("0. Back to Main Menu")
+    print("=" * 50)
+
+
+def process_transposition(choice: str) -> None:
+    """Process encryption or decryption for a selected cipher."""
+    operation = input(
+        "\n1. Encrypt\n"
+        "2. Decrypt\n"
+        "Select operation: "
+    ).strip()
+
+    if operation not in ("1", "2"):
+        print("Invalid operation.")
+        return
+
+    decrypting = operation == "2"
+
+    text = input(
+        "Enter ciphertext: " if decrypting
+        else "Enter plaintext: "
+    )
+
+    if choice == "1":
+        rails = read_integer("Enter number of rails: ")
+
+        function = (
+            rail_fence_decrypt if decrypting
+            else rail_fence_encrypt
+        )
+
+        result = function(text, rails)
+
+    elif choice == "2":
+        key = read_permutation(
+            "Enter permutation key (e.g. 3,1,4,2): "
+        )
+
+        function = (
+            columnar_decrypt if decrypting
+            else columnar_encrypt
+        )
+
+        result = function(text, key)
+
+    elif choice == "3":
+        key1 = read_permutation(
+            "Enter first permutation key: "
+        )
+
+        key2 = read_permutation(
+            "Enter second permutation key: "
+        )
+
+        function = (
+            double_columnar_decrypt if decrypting
+            else double_columnar_encrypt
+        )
+
+        result = function(text, key1, key2)
+
+    else:
+        print("Invalid cipher selection.")
+        return
+
+    print("\nResult:", result)
+
+
+def run_transposition_menu() -> None:
+    """Run the transposition cipher submenu."""
+    while True:
+        show_transposition_menu()
+
+        choice = input("Select a cipher (0-3): ").strip()
+
+        if choice == "0":
+            break
+
+        if choice not in ("1", "2", "3"):
+            print("Invalid choice. Please select 0-3.")
+            continue
+
+        try:
+            process_transposition(choice)
+        except (TypeError, ValueError) as error:
+            print(f"\nError: {error}")
 
 
 if __name__ == "__main__":
