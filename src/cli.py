@@ -52,6 +52,12 @@ from src.cryptanalysis.frequency import (
 
 from src.cryptanalysis.kasiski import kasiski_examination
 
+from src.cryptanalysis.brute_force import (
+    brute_force_caesar,
+    brute_force_affine,
+    brute_force_des_reduced,
+)
+
 
 def show_main_menu() -> None:
     """Display the main menu."""
@@ -470,6 +476,7 @@ def show_cryptanalysis_menu() -> None:
     print("2. Brute Force Affine Cipher")
     print("3. Frequency Analysis")
     print("4. Kasiski Examination")
+    print("5. Reduced-round DES Brute Force")
     print("0. Back to Main Menu")
     print("=" * 50)
 
@@ -508,7 +515,7 @@ def run_cryptanalysis_menu() -> None:
     while True:
         show_cryptanalysis_menu()
 
-        choice = input("Select an option (0-4): ").strip()
+        choice = input("Select an option (0-5): ").strip()
 
         if choice == "0":
             break
@@ -527,8 +534,15 @@ def run_cryptanalysis_menu() -> None:
                 print(f"\nError: {error}")
             continue
 
+        if choice == "5":
+            try:
+                process_des_brute_force()
+            except (TypeError, ValueError) as error:
+                print(f"\nError: {error}")
+            continue
+
         if choice not in ("1", "2"):
-            print("Invalid choice. Please select 0-4.")
+            print("Invalid choice. Please select 0-5.")
             continue
 
         try:
@@ -636,6 +650,52 @@ def process_kasiski_examination() -> None:
               result["candidates"][0][0])
 
     print("=" * 60)
+
+
+def process_des_brute_force() -> None:
+    """Perform brute force against reduced-round DES."""
+
+    plaintext_bytes = read_hex_bytes(
+        "Enter plaintext (16 hex characters): ",
+        8,
+    )
+
+    ciphertext_bytes = read_hex_bytes(
+        "Enter ciphertext (16 hex characters): ",
+        8,
+    )
+
+    rounds = read_integer("Enter number of DES rounds (1-16): ")
+    key_bits = read_integer(
+        "Enter number of effective key bits to search (1-56): "
+    )
+
+    print("\nReduced-round DES Brute Force")
+    print("=" * 60)
+    print(f"Number of rounds: {rounds}")
+    print(f"Key bits searched: {key_bits}")
+    print(f"Number of candidates to test: {1 << key_bits:,}")
+
+    candidates = brute_force_des_reduced(
+        int.from_bytes(plaintext_bytes, byteorder="big"),
+        int.from_bytes(ciphertext_bytes, byteorder="big"),
+        rounds,
+        key_bits,
+    )
+
+    print("\nBrute Force Results")
+    print("-" * 60)
+
+    if not candidates:
+        print("No matching key found in the searched keyspace.")
+        return
+
+    print(f"Number of matching keys: {len(candidates)}")
+
+    for effective_key, des_key in candidates:
+        print(f"Effective key (56-bit): {effective_key:014X}")
+        print(f"DES key (64-bit):      {des_key:016X}")
+        print("-" * 60)
 
 
 if __name__ == "__main__":
