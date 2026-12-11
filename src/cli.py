@@ -50,6 +50,8 @@ from src.cryptanalysis.frequency import (
     rank_frequencies,
 )
 
+from src.cryptanalysis.kasiski import kasiski_examination
+
 
 def show_main_menu() -> None:
     """Display the main menu."""
@@ -467,6 +469,7 @@ def show_cryptanalysis_menu() -> None:
     print("1. Brute Force Caesar Cipher")
     print("2. Brute Force Affine Cipher")
     print("3. Frequency Analysis")
+    print("4. Kasiski Examination")
     print("0. Back to Main Menu")
     print("=" * 50)
 
@@ -505,7 +508,7 @@ def run_cryptanalysis_menu() -> None:
     while True:
         show_cryptanalysis_menu()
 
-        choice = input("Select an option (0-3): ").strip()
+        choice = input("Select an option (0-4): ").strip()
 
         if choice == "0":
             break
@@ -517,8 +520,15 @@ def run_cryptanalysis_menu() -> None:
                 print(f"\nError: {error}")
             continue
 
+        if choice == "4":
+            try:
+                process_kasiski_examination()
+            except (TypeError, ValueError) as error:
+                print(f"\nError: {error}")
+            continue
+
         if choice not in ("1", "2"):
-            print("Invalid choice. Please select 0-3.")
+            print("Invalid choice. Please select 0-4.")
             continue
 
         try:
@@ -559,6 +569,73 @@ def process_frequency_analysis() -> None:
     print("-" * 50)
     print("Letters ranked from highest to lowest frequency:")
     print(" > ".join(letter for letter, _ in ranked))
+
+
+def process_kasiski_examination() -> None:
+    """Perform Kasiski examination on a ciphertext."""
+    ciphertext = input("Enter ciphertext: ")
+
+    n = read_integer("Enter n-gram length: ")
+    min_key_length = read_integer(
+        "Enter minimum key length: "
+    )
+    max_key_length = read_integer(
+        "Enter maximum key length: "
+    )
+
+    result = kasiski_examination(
+        ciphertext,
+        n=n,
+        min_key_length=min_key_length,
+        max_key_length=max_key_length,
+    )
+
+    print("\nKasiski Examination Results")
+    print("=" * 60)
+
+    print("\n1. Repeated N-grams")
+    print("-" * 60)
+
+    if not result["repeated_ngrams"]:
+        print("No repeated n-grams found.")
+    else:
+        for ngram, positions in result["repeated_ngrams"].items():
+            print(f"{ngram}: positions = {positions}")
+
+    print("\n2. Distances")
+    print("-" * 60)
+
+    if not result["distances"]:
+        print("No distances available.")
+    else:
+        for ngram, distances in result["distances"].items():
+            print(f"{ngram}: {distances}")
+
+    print("\n3. GCD Values")
+    print("-" * 60)
+
+    if not result["gcds"]:
+        print("No GCD values available.")
+    else:
+        for ngram, value in result["gcds"].items():
+            print(f"{ngram}: GCD = {value}")
+
+    print("\n4. Key Length Candidates")
+    print("-" * 60)
+
+    if not result["candidates"]:
+        print("No potential key lengths found.")
+    else:
+        print(f"{'Key Length':<20}{'Score':<10}")
+        print("-" * 30)
+
+        for key_length, score in result["candidates"]:
+            print(f"{key_length:<20}{score:<10}")
+
+        print("\nMost promising key length:",
+              result["candidates"][0][0])
+
+    print("=" * 60)
 
 
 if __name__ == "__main__":
