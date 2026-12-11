@@ -31,6 +31,16 @@ from src.classical.transposition import (
     double_columnar_decrypt,
 )
 
+from src.modern.des import (
+    encrypt_block as des_encrypt_block,
+    decrypt_block as des_decrypt_block,
+)
+
+from src.modern.aes import (
+    encrypt_block as aes_encrypt_block,
+    decrypt_block as aes_decrypt_block,
+)
+
 
 def show_main_menu() -> None:
     """Display the main menu."""
@@ -216,7 +226,7 @@ def main() -> None:
             run_transposition_menu()
 
         elif choice == "3":
-            print("\nModern Ciphers - Coming next.")
+            run_modern_menu()
 
         elif choice == "4":
             print("\nCryptanalysis - Coming next.")
@@ -321,6 +331,121 @@ def run_transposition_menu() -> None:
 
         try:
             process_transposition(choice)
+        except (TypeError, ValueError) as error:
+            print(f"\nError: {error}")
+
+
+def read_hex_bytes(prompt: str, expected_length: int) -> bytes:
+    """Read a hexadecimal string with an exact byte length."""
+    raw = input(prompt).strip().replace(" ", "")
+
+    try:
+        data = bytes.fromhex(raw)
+    except ValueError as error:
+        raise ValueError(
+            "Input must be a valid hexadecimal string."
+        ) from error
+
+    if len(data) != expected_length:
+        raise ValueError(
+            f"Input must contain exactly {expected_length} bytes "
+            f"({expected_length * 2} hexadecimal characters)."
+        )
+
+    return data
+
+
+def show_modern_menu() -> None:
+    """Display available modern ciphers."""
+    print("\n" + "=" * 50)
+    print("             MODERN CIPHERS")
+    print("=" * 50)
+    print("1. DES")
+    print("2. AES-128")
+    print("0. Back to Main Menu")
+    print("=" * 50)
+
+
+def process_modern_cipher(choice: str) -> None:
+    """Process encryption or decryption using DES or AES."""
+    operation = input(
+        "\n1. Encrypt\n"
+        "2. Decrypt\n"
+        "Select operation: "
+    ).strip()
+
+    if operation not in ("1", "2"):
+        print("Invalid operation.")
+        return
+
+    decrypting = operation == "2"
+
+    if choice == "1":
+        algorithm = "DES"
+        block_size = 8
+    elif choice == "2":
+        algorithm = "AES-128"
+        block_size = 16
+    else:
+        print("Invalid cipher selection.")
+        return
+
+    key = read_hex_bytes(
+        f"Enter {algorithm} key (hex): ",
+        block_size,
+    )
+
+    data = read_hex_bytes(
+        "Enter ciphertext (hex): " if decrypting
+        else "Enter plaintext (hex): ",
+        block_size,
+    )
+
+    if choice == "1":
+        # DES uses 64-bit integers.
+        key_value = int.from_bytes(key, byteorder="big")
+        data_value = int.from_bytes(data, byteorder="big")
+
+        function = (
+            des_decrypt_block if decrypting
+            else des_encrypt_block
+        )
+
+        result_value = function(data_value, key_value)
+
+        result = result_value.to_bytes(
+            block_size,
+            byteorder="big",
+        )
+
+    else:
+        # AES-128 uses 16-byte blocks and keys.
+        function = (
+            aes_decrypt_block if decrypting
+            else aes_encrypt_block
+        )
+
+        result = function(data, key)
+
+    print("\nResult (hex):", result.hex().upper())
+
+
+def run_modern_menu() -> None:
+    """Run the modern cipher submenu."""
+    while True:
+        show_modern_menu()
+
+        choice = input("Select a cipher (0-2): ").strip()
+
+        if choice == "0":
+            break
+
+        if choice not in ("1", "2"):
+            print("Invalid choice. Please select 0-2.")
+            continue
+
+        try:
+            process_modern_cipher(choice)
         except (TypeError, ValueError) as error:
             print(f"\nError: {error}")
 
