@@ -45,6 +45,10 @@ from src.cryptanalysis.brute_force import (
     brute_force_caesar,
     brute_force_affine,
 )
+from src.cryptanalysis.frequency import (
+    count_frequencies,
+    rank_frequencies,
+)
 
 
 def show_main_menu() -> None:
@@ -462,6 +466,7 @@ def show_cryptanalysis_menu() -> None:
     print("=" * 50)
     print("1. Brute Force Caesar Cipher")
     print("2. Brute Force Affine Cipher")
+    print("3. Frequency Analysis")
     print("0. Back to Main Menu")
     print("=" * 50)
 
@@ -500,19 +505,60 @@ def run_cryptanalysis_menu() -> None:
     while True:
         show_cryptanalysis_menu()
 
-        choice = input("Select an option (0-2): ").strip()
+        choice = input("Select an option (0-3): ").strip()
 
         if choice == "0":
             break
 
+        if choice == "3":
+            try:
+                process_frequency_analysis()
+            except (TypeError, ValueError) as error:
+                print(f"\nError: {error}")
+            continue
+
         if choice not in ("1", "2"):
-            print("Invalid choice. Please select 0-2.")
+            print("Invalid choice. Please select 0-3.")
             continue
 
         try:
             process_brute_force(choice)
         except (TypeError, ValueError) as error:
             print(f"\nError: {error}")
+
+
+def process_frequency_analysis() -> None:
+    """Analyze the letter frequency of a ciphertext."""
+    ciphertext = input("Enter ciphertext: ")
+
+    counts = count_frequencies(ciphertext)
+    ranked = rank_frequencies(ciphertext)
+
+    if not ranked:
+        print("\nNo valid English letters found.")
+        return
+
+    total = sum(counts.values())
+
+    print("\nFrequency Analysis Results")
+    print("-" * 50)
+    print(f"Total valid letters: {total}")
+    print("-" * 50)
+    print(f"{'Letter':<10}{'Count':<10}{'Frequency':<15}")
+    print("-" * 50)
+
+    for letter, frequency in ranked:
+        count = counts[letter]
+        percentage = frequency * 100
+
+        print(
+            f"{letter:<10}{count:<10}"
+            f"{percentage:.2f}%"
+        )
+
+    print("-" * 50)
+    print("Letters ranked from highest to lowest frequency:")
+    print(" > ".join(letter for letter, _ in ranked))
 
 
 if __name__ == "__main__":
