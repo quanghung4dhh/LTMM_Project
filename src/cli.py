@@ -41,10 +41,6 @@ from src.modern.aes import (
     decrypt_block as aes_decrypt_block,
 )
 
-from src.cryptanalysis.brute_force import (
-    brute_force_caesar,
-    brute_force_affine,
-)
 from src.cryptanalysis.frequency import (
     count_frequencies,
     rank_frequencies,
@@ -669,6 +665,12 @@ def process_des_brute_force() -> None:
     key_bits = read_integer(
         "Enter number of effective key bits to search (1-56): "
     )
+
+    if not 1 <= rounds <= 16:
+        raise ValueError("Number of rounds must be between 1 and 16.")
+
+    if not 1 <= key_bits <= 56:
+        raise ValueError("Key bits must be between 1 and 56.")
 
     print("\nReduced-round DES Brute Force")
     print("=" * 60)
