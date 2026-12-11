@@ -56,3 +56,72 @@ def test_cryptanalysis_menu_dispatches_des(monkeypatch, capsys):
 
     assert "Reduced-round DES Brute Force" in output
     assert "A5000000000000" in output
+
+
+def test_aes_encryption_cli(monkeypatch, capsys):
+    """Test AES-128 encryption through the CLI handler."""
+
+    inputs = iter([
+        "1",
+        "000102030405060708090A0B0C0D0E0F",
+        "00112233445566778899AABBCCDDEEFF",
+    ])
+
+    monkeypatch.setattr(
+        builtins,
+        "input",
+        lambda prompt="": next(inputs),
+    )
+
+    from src.cli import process_modern_cipher
+
+    process_modern_cipher("2")
+
+    output = capsys.readouterr().out
+
+    assert "69C4E0D86A7B0430D8CDB78070B4C55A" in output
+
+
+def test_vigenere_encryption_cli(monkeypatch, capsys):
+    """Test Vigenere encryption through the CLI handler."""
+
+    inputs = iter([
+        "1",
+        "ATTACKATDAWN",
+        "LEMON",
+    ])
+
+    monkeypatch.setattr(
+        builtins,
+        "input",
+        lambda prompt="": next(inputs),
+    )
+
+    from src.cli import process_substitution
+
+    process_substitution("4")
+
+    output = capsys.readouterr().out
+
+    assert "LXFOPVEFRNHR" in output
+
+
+def test_main_exit(monkeypatch, capsys):
+    """Test exiting the application from the main menu."""
+
+    inputs = iter(["5"])
+
+    monkeypatch.setattr(
+        builtins,
+        "input",
+        lambda prompt="": next(inputs),
+    )
+
+    from src.cli import main
+
+    main()
+
+    output = capsys.readouterr().out
+
+    assert "CRYPTOGRAPHY TOOLKIT" in output
+    assert "Exiting Cryptography Toolkit. Goodbye!" in output
