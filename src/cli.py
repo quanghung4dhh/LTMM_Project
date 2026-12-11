@@ -1,4 +1,28 @@
 
+"""Command-line interface for Cryptography Toolkit."""
+
+from src.classical.substitution import (
+    shift_encrypt,
+    shift_decrypt,
+    multiplicative_encrypt,
+    multiplicative_decrypt,
+    affine_encrypt,
+    affine_decrypt,
+)
+from src.classical.vigenere import (
+    vigenere_encrypt,
+    vigenere_decrypt,
+)
+from src.classical.autokey import (
+    autokey_encrypt,
+    autokey_decrypt,
+)
+from src.classical.hill import (
+    hill_encrypt,
+    hill_decrypt,
+)
+
+
 def show_main_menu() -> None:
     """Display the main menu."""
     print("\n" + "=" * 50)
@@ -12,6 +36,148 @@ def show_main_menu() -> None:
     print("=" * 50)
 
 
+def read_integer(prompt: str) -> int:
+    """Read an integer from the user."""
+    return int(input(prompt).strip())
+
+
+def read_matrix() -> list[list[int]]:
+    """Read a square matrix from the user.
+
+    Example input:
+        3,3;2,5
+    """
+    raw = input(
+        "Enter matrix (rows separated by ';', "
+        "elements separated by ','): "
+    ).strip()
+
+    matrix = [
+        [int(value.strip()) for value in row.split(",")]
+        for row in raw.split(";")
+    ]
+
+    if not matrix or any(not row for row in matrix):
+        raise ValueError("Matrix must not be empty.")
+
+    if any(len(row) != len(matrix) for row in matrix):
+        raise ValueError("Matrix must be square.")
+
+    return matrix
+
+
+def show_substitution_menu() -> None:
+    """Display available substitution ciphers."""
+    print("\n" + "=" * 50)
+    print("           SUBSTITUTION CIPHERS")
+    print("=" * 50)
+    print("1. Shift Cipher")
+    print("2. Multiplicative Cipher")
+    print("3. Affine Cipher")
+    print("4. Vigenere Cipher")
+    print("5. Autokey Cipher")
+    print("6. Hill Cipher")
+    print("0. Back to Main Menu")
+    print("=" * 50)
+
+
+def process_substitution(choice: str) -> None:
+    """Process encryption or decryption for a selected cipher."""
+    operation = input(
+        "\n1. Encrypt\n"
+        "2. Decrypt\n"
+        "Select operation: "
+    ).strip()
+
+    if operation not in ("1", "2"):
+        print("Invalid operation.")
+        return
+
+    decrypting = operation == "2"
+
+    if decrypting:
+        text = input("Enter ciphertext: ")
+    else:
+        text = input("Enter plaintext: ")
+
+    if choice == "1":
+        key = read_integer("Enter shift key: ")
+
+        function = shift_decrypt if decrypting else shift_encrypt
+        result = function(text, key)
+
+    elif choice == "2":
+        key = read_integer("Enter multiplicative key: ")
+
+        function = (
+            multiplicative_decrypt
+            if decrypting
+            else multiplicative_encrypt
+        )
+        result = function(text, key)
+
+    elif choice == "3":
+        a = read_integer("Enter key a: ")
+        b = read_integer("Enter key b: ")
+
+        function = affine_decrypt if decrypting else affine_encrypt
+        result = function(text, a, b)
+
+    elif choice == "4":
+        key = input("Enter Vigenere key: ").strip()
+
+        function = vigenere_decrypt if decrypting else vigenere_encrypt
+        result = function(text, key)
+
+    elif choice == "5":
+        key = input("Enter Autokey seed key: ").strip()
+
+        function = autokey_decrypt if decrypting else autokey_encrypt
+        result = function(text, key)
+
+    elif choice == "6":
+        matrix = read_matrix()
+
+        if decrypting:
+            padding_length = read_integer(
+                "Enter padding length (0 if none): "
+            )
+            result = hill_decrypt(
+                text,
+                matrix,
+                padding_length=padding_length,
+            )
+        else:
+            result, padding_length = hill_encrypt(text, matrix)
+            print(f"Padding length: {padding_length}")
+
+    else:
+        print("Invalid cipher selection.")
+        return
+
+    print("\nResult:", result)
+
+
+def run_substitution_menu() -> None:
+    """Run the substitution cipher submenu."""
+    while True:
+        show_substitution_menu()
+
+        choice = input("Select a cipher (0-6): ").strip()
+
+        if choice == "0":
+            break
+
+        if choice not in ("1", "2", "3", "4", "5", "6"):
+            print("Invalid choice. Please select 0-6.")
+            continue
+
+        try:
+            process_substitution(choice)
+        except (TypeError, ValueError) as error:
+            print(f"\nError: {error}")
+
+
 def main() -> None:
     """Main program loop."""
     while True:
@@ -20,16 +186,21 @@ def main() -> None:
         choice = input("Select an option (1-5): ").strip()
 
         if choice == "1":
-            print("\nSubstitution Ciphers - Coming next.")
+            run_substitution_menu()
+
         elif choice == "2":
             print("\nTransposition Ciphers - Coming next.")
+
         elif choice == "3":
             print("\nModern Ciphers - Coming next.")
+
         elif choice == "4":
             print("\nCryptanalysis - Coming next.")
+
         elif choice == "5":
             print("\nExiting Cryptography Toolkit. Goodbye!")
             break
+
         else:
             print("\nInvalid choice. Please select 1-5.")
 
