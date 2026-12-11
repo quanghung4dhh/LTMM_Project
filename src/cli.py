@@ -41,6 +41,11 @@ from src.modern.aes import (
     decrypt_block as aes_decrypt_block,
 )
 
+from src.cryptanalysis.brute_force import (
+    brute_force_caesar,
+    brute_force_affine,
+)
+
 
 def show_main_menu() -> None:
     """Display the main menu."""
@@ -229,7 +234,7 @@ def main() -> None:
             run_modern_menu()
 
         elif choice == "4":
-            print("\nCryptanalysis - Coming next.")
+            run_cryptanalysis_menu()
 
         elif choice == "5":
             print("\nExiting Cryptography Toolkit. Goodbye!")
@@ -446,6 +451,66 @@ def run_modern_menu() -> None:
 
         try:
             process_modern_cipher(choice)
+        except (TypeError, ValueError) as error:
+            print(f"\nError: {error}")
+
+
+def show_cryptanalysis_menu() -> None:
+    """Display available cryptanalysis techniques."""
+    print("\n" + "=" * 50)
+    print("             CRYPTANALYSIS")
+    print("=" * 50)
+    print("1. Brute Force Caesar Cipher")
+    print("2. Brute Force Affine Cipher")
+    print("0. Back to Main Menu")
+    print("=" * 50)
+
+
+def process_brute_force(choice: str) -> None:
+    """Perform brute-force attacks against classical ciphers."""
+    ciphertext = input("Enter ciphertext: ")
+
+    if choice == "1":
+        candidates = brute_force_caesar(ciphertext)
+
+        print("\nCaesar Brute Force Results")
+        print("-" * 50)
+
+        for key, plaintext in candidates:
+            print(f"Key = {key:2d} | Plaintext = {plaintext}")
+
+    elif choice == "2":
+        candidates = brute_force_affine(ciphertext)
+
+        print("\nAffine Brute Force Results")
+        print("-" * 50)
+
+        for a, b, plaintext in candidates:
+            print(
+                f"a = {a:2d}, b = {b:2d} "
+                f"| Plaintext = {plaintext}"
+            )
+
+    else:
+        print("Invalid cryptanalysis selection.")
+
+
+def run_cryptanalysis_menu() -> None:
+    """Run the cryptanalysis submenu."""
+    while True:
+        show_cryptanalysis_menu()
+
+        choice = input("Select an option (0-2): ").strip()
+
+        if choice == "0":
+            break
+
+        if choice not in ("1", "2"):
+            print("Invalid choice. Please select 0-2.")
+            continue
+
+        try:
+            process_brute_force(choice)
         except (TypeError, ValueError) as error:
             print(f"\nError: {error}")
 
