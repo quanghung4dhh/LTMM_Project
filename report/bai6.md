@@ -408,7 +408,7 @@ a_1,a_2,a_3,a_0
 
 - Rcon là dãy hằng số vòng được sử dụng trong quá trình sinh khóa
 - Mỗi hằng số Rcon có kích thước 4 byte, trong đó byte đầu tiên mang giá trị hằng số vòng, ba byte còn lại bằng 0
-- Với AES-128, các giá trị byte đầu tiên của Rcon từ vòng 1 đến vòn 10 lần lượt là:
+- Với AES-128, các giá trị byte đầu tiên của Rcon từ vòng 1 đến vòng 10 lần lượt là:
 
 ```math
 01,02,04,08,10,20,40,80,1B,36
