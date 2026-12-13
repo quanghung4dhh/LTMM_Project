@@ -245,3 +245,177 @@ def affine_decrypt(ciphertext: str, a: int, b: int) -> str:
     parameters are normalized modulo 26. Only ASCII letters are transformed.
     """
     return _affine_text(ciphertext, a, b, decrypt=True)
+
+
+# ============================================================
+# Alphanumeric Substitution Ciphers (Z36)
+# ============================================================
+
+ALPHANUMERIC_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+ALPHANUMERIC_MODULUS = len(ALPHANUMERIC_ALPHABET)
+
+
+def _alphanumeric_text(
+    text: str,
+    *,
+    decrypt: bool,
+    cipher: str,
+    key: int,
+    second_key: int = 0,
+) -> str:
+    """Apply an alphanumeric substitution cipher over Z36.
+
+    Mapping:
+        A-Z -> 0-25
+        0-9 -> 26-35
+
+    Non-alphanumeric characters are preserved.
+    Letter case is preserved.
+    """
+    if not isinstance(text, str):
+        raise TypeError("text must be a string")
+
+    if cipher not in ("shift", "multiplicative", "affine"):
+        raise ValueError("Unsupported alphanumeric cipher")
+
+    modulus = ALPHANUMERIC_MODULUS
+
+    normalized_key = normalize_mod(key, modulus)
+    normalized_second_key = normalize_mod(second_key, modulus)
+
+    if cipher == "multiplicative" or cipher == "affine":
+        common_divisor = gcd(normalized_key, modulus)
+
+        if common_divisor != 1:
+            raise ValueError(
+                f"key must be relatively prime to {modulus}; "
+                f"gcd({normalized_key}, {modulus}) = {common_divisor}"
+            )
+
+    inverse_key = None
+
+    if decrypt and cipher in ("multiplicative", "affine"):
+        inverse_key = mod_inverse(normalized_key, modulus)
+
+    result = []
+
+    for char in text:
+        normalized_char = char.upper() if char.isalpha() else char
+
+        if normalized_char not in ALPHANUMERIC_ALPHABET:
+            result.append(char)
+            continue
+
+        value = ALPHANUMERIC_ALPHABET.index(normalized_char)
+
+        if cipher == "shift":
+            if decrypt:
+                transformed = (value - normalized_key) % modulus
+            else:
+                transformed = (value + normalized_key) % modulus
+
+        elif cipher == "multiplicative":
+            if decrypt:
+                inverse_key = mod_inverse(normalized_key, modulus)
+                transformed = (value * inverse_key) % modulus
+            else:
+                transformed = (value * normalized_key) % modulus
+
+        elif cipher == "affine":
+            if decrypt:
+                inverse_key = mod_inverse(normalized_key, modulus)
+                transformed = (
+                    inverse_key * (value - normalized_second_key)
+                ) % modulus
+            else:
+                transformed = (
+                    normalized_key * value + normalized_second_key
+                ) % modulus
+
+        output_char = ALPHANUMERIC_ALPHABET[transformed]
+        result.append(output_char)
+
+    return "".join(result)
+
+
+def alphanumeric_shift_encrypt(plaintext: str, key: int) -> str:
+    """Encrypt text using Shift Cipher over Z36."""
+    return _alphanumeric_text(
+        plaintext,
+        decrypt=False,
+        cipher="shift",
+        key=key,
+    )
+
+
+def alphanumeric_shift_decrypt(ciphertext: str, key: int) -> str:
+    """Decrypt text using Shift Cipher over Z36."""
+    return _alphanumeric_text(
+        ciphertext,
+        decrypt=True,
+        cipher="shift",
+        key=key,
+    )
+
+
+def alphanumeric_multiplicative_encrypt(
+    plaintext: str,
+    key: int,
+) -> str:
+    """Encrypt text using Multiplicative Cipher over Z36.
+
+    Encryption is possible even when the key is not invertible.
+    However, decryption requires an invertible key.
+    """
+    return _alphanumeric_text(
+        plaintext,
+        decrypt=False,
+        cipher="multiplicative",
+        key=key,
+    )
+
+
+def alphanumeric_multiplicative_decrypt(
+    ciphertext: str,
+    key: int,
+) -> str:
+    """Decrypt text using Multiplicative Cipher over Z36.
+
+    Raises ValueError if the key has no multiplicative inverse.
+    """
+    return _alphanumeric_text(
+        ciphertext,
+        decrypt=True,
+        cipher="multiplicative",
+        key=key,
+    )
+
+
+def alphanumeric_affine_encrypt(
+    plaintext: str,
+    a: int,
+    b: int,
+) -> str:
+    """Encrypt text using Affine Cipher over Z36."""
+    return _alphanumeric_text(
+        plaintext,
+        decrypt=False,
+        cipher="affine",
+        key=a,
+        second_key=b,
+    )
+
+
+def alphanumeric_affine_decrypt(
+    ciphertext: str,
+    a: int,
+    b: int,
+) -> str:
+    """Decrypt text using Affine Cipher over Z36."""
+    return _alphanumeric_text(
+        ciphertext,
+        decrypt=True,
+        cipher="affine",
+        key=a,
+        second_key=b,
+    )

@@ -9,6 +9,15 @@ from src.classical.substitution import (
     shift_encrypt,
 )
 
+from src.classical.substitution import (
+    alphanumeric_shift_encrypt,
+    alphanumeric_shift_decrypt,
+    alphanumeric_multiplicative_encrypt,
+    alphanumeric_multiplicative_decrypt,
+    alphanumeric_affine_encrypt,
+    alphanumeric_affine_decrypt,
+)
+
 
 class TestShiftEncrypt:
     @pytest.mark.parametrize(
@@ -186,3 +195,70 @@ class TestMultiplicativeRoundTrip:
     def test_decrypt_after_encrypt_restores_original(self, plaintext, key):
         ciphertext = multiplicative_encrypt(plaintext, key)
         assert multiplicative_decrypt(ciphertext, key) == plaintext
+
+
+class TestAlphanumericShift:
+    def test_encrypt(self):
+        assert alphanumeric_shift_encrypt("ABCXYZ0129", 3) == "DEF012345C"
+
+    def test_decrypt(self):
+        assert alphanumeric_shift_decrypt("DEF012345C", 3) == "ABCXYZ0129"
+
+    def test_preserves_formatting_and_case(self):
+        assert (
+            alphanumeric_shift_encrypt("Abc 123!", 1)
+            == "BCD 234!"
+        )
+
+    def test_round_trip(self):
+        plaintext = "HELLO 2026!"
+        ciphertext = alphanumeric_shift_encrypt(plaintext, 7)
+        assert alphanumeric_shift_decrypt(ciphertext, 7) == plaintext
+
+
+class TestAlphanumericMultiplicative:
+    def test_encrypt_with_invalid_key_9(self):
+        import pytest
+
+        with pytest.raises(ValueError):
+            alphanumeric_multiplicative_encrypt("ABC123", 9)
+
+    def test_decrypt_with_invalid_key_9(self):
+        import pytest
+
+        with pytest.raises(ValueError):
+            alphanumeric_multiplicative_decrypt("ABC123", 9)
+
+    def test_round_trip_with_valid_key(self):
+        plaintext = "ABC123"
+        ciphertext = alphanumeric_multiplicative_encrypt(plaintext, 5)
+        assert alphanumeric_multiplicative_decrypt(ciphertext, 5) == plaintext
+
+    def test_rejects_invalid_key(self):
+        with pytest.raises(ValueError):
+            alphanumeric_multiplicative_decrypt("ABC123", 6)
+
+    def test_encrypt_with_valid_key(self):
+        assert alphanumeric_multiplicative_encrypt("ABC123", 5) == "AFK16B"
+
+    def test_decrypt_with_valid_key(self):
+        assert alphanumeric_multiplicative_decrypt("AFK16B", 5) == "ABC123"
+
+
+class TestAlphanumericAffine:
+    def test_encrypt_with_required_key(self):
+        assert alphanumeric_affine_encrypt("ABC123", 7, 8) == "IPWRY5"
+
+    def test_decrypt_with_required_key(self):
+        assert alphanumeric_affine_decrypt("IPWRY5", 7, 8) == "ABC123"
+
+    def test_round_trip(self):
+        plaintext = "Hello 2026!"
+        ciphertext = alphanumeric_affine_encrypt(plaintext, 7, 8)
+
+        assert alphanumeric_affine_decrypt(
+            ciphertext, 7, 8) == plaintext.upper()
+
+    def test_rejects_non_invertible_key(self):
+        with pytest.raises(ValueError, match="relatively prime to 36"):
+            alphanumeric_affine_encrypt("ABC123", 6, 8)
