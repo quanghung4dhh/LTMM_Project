@@ -7,6 +7,11 @@ from src.cryptanalysis.frequency import (
     rank_frequencies,
 )
 
+from src.cryptanalysis.frequency import (
+    calculate_chi_squared,
+    frequency_attack_caesar,
+)
+
 
 def test_count_frequencies_basic():
     assert count_frequencies("ABABAC") == {
@@ -99,3 +104,68 @@ def test_frequency_functions_reject_non_string(invalid_input):
 
     with pytest.raises(TypeError):
         rank_frequencies(invalid_input)
+
+
+def test_calculate_chi_squared_rejects_empty_valid_text():
+    with pytest.raises(ValueError):
+        calculate_chi_squared("123 !@#")
+
+
+def test_calculate_chi_squared_returns_non_negative_score():
+    score = calculate_chi_squared("THE QUICK BROWN FOX")
+
+    assert score >= 0
+
+
+def test_frequency_attack_returns_26_candidates():
+    results = frequency_attack_caesar("KHOOR ZRUOG")
+
+    assert len(results) == 26
+
+
+def test_frequency_attack_candidates_are_sorted():
+    results = frequency_attack_caesar("KHOOR ZRUOG")
+
+    scores = [score for key, plaintext, score in results]
+
+    assert scores == sorted(scores)
+
+
+def test_frequency_attack_finds_correct_shift_on_long_text():
+    plaintext = (
+        "THE QUICK BROWN FOX JUMPS OVER THE LAZY DOG "
+        "AND THIS IS A LONGER ENGLISH SENTENCE THAT "
+        "CONTAINS MANY COMMON LETTERS"
+    )
+
+    ciphertext = "".join(
+        chr((ord(char) - ord("A") + 3) % 26 + ord("A"))
+        if "A" <= char <= "Z"
+        else char
+        for char in plaintext
+    )
+
+    results = frequency_attack_caesar(ciphertext)
+
+    best_key, best_plaintext, best_score = results[0]
+
+    assert best_key == 3
+    assert best_plaintext == plaintext
+    assert best_score >= 0
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["", "123 !@#", "é ß"],
+)
+def test_frequency_attack_returns_empty_for_no_valid_letters(text):
+    assert frequency_attack_caesar(text) == []
+
+
+@pytest.mark.parametrize(
+    "invalid_input",
+    [None, 123, ["A", "B"]],
+)
+def test_chi_squared_rejects_non_string(invalid_input):
+    with pytest.raises(TypeError):
+        calculate_chi_squared(invalid_input)

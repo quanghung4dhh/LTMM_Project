@@ -1,5 +1,7 @@
 
 from collections import Counter
+import string
+from src.classical.substitution import shift_decrypt
 
 
 def _extract_valid_letters(text: str) -> str:
@@ -79,4 +81,105 @@ def rank_frequencies(text: str) -> list[tuple[str, float]]:
     return sorted(
         frequencies.items(),
         key=lambda item: (-item[1], item[0])
+    )
+
+
+# Standard English letter frequencies (A-Z).
+# Values represent relative frequencies and sum approximately to 1.
+ENGLISH_LETTER_FREQUENCIES = {
+    "A": 0.08167,
+    "B": 0.01492,
+    "C": 0.02782,
+    "D": 0.04253,
+    "E": 0.12702,
+    "F": 0.02228,
+    "G": 0.02015,
+    "H": 0.06094,
+    "I": 0.06966,
+    "J": 0.00153,
+    "K": 0.00772,
+    "L": 0.04025,
+    "M": 0.02406,
+    "N": 0.06749,
+    "O": 0.07507,
+    "P": 0.01929,
+    "Q": 0.00095,
+    "R": 0.05987,
+    "S": 0.06327,
+    "T": 0.09056,
+    "U": 0.02758,
+    "V": 0.00978,
+    "W": 0.02360,
+    "X": 0.00150,
+    "Y": 0.01974,
+    "Z": 0.00074,
+}
+
+
+def calculate_chi_squared(text: str) -> float:
+    """
+    Calculate the Chi-squared statistic between the observed
+    letter distribution and standard English frequencies.
+
+    Only ASCII English letters are considered.
+
+    A lower score indicates a closer match to English
+    letter frequencies.
+
+    Raises:
+        ValueError: If the text contains no valid English letters.
+        TypeError: If text is not a string.
+    """
+    counts = count_frequencies(text)
+    total = sum(counts.values())
+
+    if total == 0:
+        raise ValueError("Text must contain at least one English letter.")
+
+    chi_squared = 0.0
+
+    for letter in string.ascii_uppercase:
+        observed = counts.get(letter, 0)
+        expected = total * ENGLISH_LETTER_FREQUENCIES[letter]
+
+        chi_squared += (
+            (observed - expected) ** 2
+        ) / expected
+
+    return chi_squared
+
+
+def frequency_attack_caesar(
+    ciphertext: str,
+) -> list[tuple[int, str, float]]:
+    """
+    Rank all possible Caesar decryptions using Chi-squared analysis.
+
+    Returns:
+        A list of (key, plaintext, score) tuples sorted by
+        ascending Chi-squared score.
+
+    An empty list is returned when no valid English letters
+    are present in the ciphertext.
+    """
+    # Validate input and handle text without English letters.
+    letters = _extract_valid_letters(ciphertext)
+
+    if not letters:
+        return []
+
+    candidates = []
+
+    # Try all 26 possible Caesar keys.
+    for key in range(26):
+        plaintext = shift_decrypt(ciphertext, key)
+
+        score = calculate_chi_squared(plaintext)
+
+        candidates.append((key, plaintext, score))
+
+    # The smallest Chi-squared score is ranked first.
+    return sorted(
+        candidates,
+        key=lambda candidate: (candidate[2], candidate[0])
     )
