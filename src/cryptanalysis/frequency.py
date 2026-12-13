@@ -3,6 +3,10 @@ from collections import Counter
 import string
 from src.classical.substitution import shift_decrypt
 from src.mathematics.modular import gcd, mod_inverse
+from src.classical.substitution import (
+    shift_decrypt,
+    affine_decrypt,
+)
 
 
 def _extract_valid_letters(text: str) -> str:
@@ -79,6 +83,64 @@ def solve_linear_congruence(
         x0 + k * reduced_modulus
         for k in range(d)
     )
+
+
+def derive_affine_keys_from_pairs(
+    p1: int,
+    c1: int,
+    p2: int,
+    c2: int,
+) -> list[tuple[int, int]]:
+    """
+    Derive valid Affine keys (a, b) from two
+    plaintext-ciphertext character mappings.
+
+    The mappings must satisfy:
+
+        c1 = (a * p1 + b) mod 26
+        c2 = (a * p2 + b) mod 26
+
+    Only keys with gcd(a, 26) == 1 are returned.
+    """
+    values = (p1, c1, p2, c2)
+
+    for value in values:
+        if isinstance(value, bool) or not isinstance(value, int):
+            raise TypeError("Character values must be integers")
+
+        if not 0 <= value < 26:
+            raise ValueError(
+                "Character values must be between 0 and 25"
+            )
+
+    # Subtract the two Affine equations:
+    # a * (p1 - p2) = c1 - c2 (mod 26).
+    possible_a = solve_linear_congruence(
+        p1 - p2,
+        c1 - c2,
+        26,
+    )
+
+    keys = []
+
+    for a in possible_a:
+        # Affine requires an invertible multiplicative key.
+        if gcd(a, 26) != 1:
+            continue
+
+        # Calculate the additive key.
+        b = (c1 - a * p1) % 26
+
+        # Verify both original mappings.
+        if (a * p1 + b) % 26 != c1:
+            continue
+
+        if (a * p2 + b) % 26 != c2:
+            continue
+
+        keys.append((a, b))
+
+    return sorted(set(keys))
 
 
 def count_frequencies(text: str) -> dict[str, int]:

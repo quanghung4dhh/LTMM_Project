@@ -14,6 +14,12 @@ from src.cryptanalysis.frequency import (
     frequency_attack_caesar,
 )
 
+from src.cryptanalysis.frequency import (
+    derive_affine_keys_from_pairs,
+)
+
+from src.mathematics.modular import gcd
+
 
 def test_count_frequencies_basic():
     assert count_frequencies("ABABAC") == {
@@ -209,3 +215,52 @@ def test_solve_linear_congruence_rejects_boolean(
 ):
     with pytest.raises(TypeError):
         solve_linear_congruence(a, b, modulus)
+
+
+def test_derive_affine_key_from_two_pairs():
+    # Encryption key: a = 5, b = 8.
+    # E = 4 -> C = 2
+    # T = 19 -> Z = 25
+    results = derive_affine_keys_from_pairs(
+        p1=4,
+        c1=2,
+        p2=19,
+        c2=25,
+    )
+
+    assert (5, 8) in results
+
+
+def test_derive_affine_key_rejects_non_invertible_a():
+    # This mapping may produce a = 2, but gcd(2, 26) != 1.
+    results = derive_affine_keys_from_pairs(
+        p1=0,
+        c1=0,
+        p2=13,
+        c2=0,
+    )
+
+    assert all(gcd(a, 26) == 1 for a, b in results)
+
+
+def test_derive_affine_key_returns_empty_for_inconsistent_pairs():
+    # Same plaintext character cannot map to two different
+    # ciphertext characters under a deterministic Affine cipher.
+    results = derive_affine_keys_from_pairs(
+        p1=4,
+        c1=2,
+        p2=4,
+        c2=3,
+    )
+
+    assert results == []
+
+
+def test_derive_affine_key_rejects_invalid_character_value():
+    with pytest.raises(ValueError):
+        derive_affine_keys_from_pairs(
+            p1=26,
+            c1=2,
+            p2=4,
+            c2=25,
+        )
