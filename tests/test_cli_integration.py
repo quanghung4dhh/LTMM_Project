@@ -6,6 +6,8 @@ from src.cli import (
     run_cryptanalysis_menu,
 )
 
+from src.cli import process_affine_frequency_attack
+
 
 def test_des_brute_force_cli(monkeypatch, capsys):
     """Test DES brute force through the CLI handler."""
@@ -162,3 +164,36 @@ def test_frequency_attack_cli(monkeypatch, capsys):
     assert "Caesar Frequency Attack Results" in output
     assert "Top 5 candidate decryptions" in output
     assert "THE QUICK BROWN FOX" in output
+
+
+def test_affine_frequency_attack_cli(monkeypatch, capsys):
+    """Test Affine frequency attack through the CLI."""
+
+    from src.classical.substitution import affine_encrypt
+
+    plaintext = (
+        "THE QUICK BROWN FOX JUMPS OVER THE LAZY DOG "
+        "AND THIS IS A LONG ENGLISH SENTENCE CONTAINING "
+        "MANY COMMON LETTERS FOR FREQUENCY ANALYSIS"
+    )
+
+    ciphertext = affine_encrypt(plaintext, 5, 8)
+
+    inputs = iter([
+        ciphertext,
+        "26",
+    ])
+
+    monkeypatch.setattr(
+        builtins,
+        "input",
+        lambda prompt="": next(inputs),
+    )
+
+    process_affine_frequency_attack()
+
+    output = capsys.readouterr().out
+
+    assert "Affine Frequency Attack Results" in output
+    assert "Number of candidate keys" in output
+    assert "Chi-squared" in output

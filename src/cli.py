@@ -51,6 +51,7 @@ from src.cryptanalysis.frequency import (
     count_frequencies,
     rank_frequencies,
     frequency_attack_caesar,
+    affine_frequency_attack,
 )
 from src.cryptanalysis.kasiski import kasiski_examination
 
@@ -524,6 +525,7 @@ def show_cryptanalysis_menu() -> None:
     print("3. Frequency Analysis")
     print("4. Kasiski Examination")
     print("5. Reduced-round DES Brute Force")
+    print("6. Affine Frequency Attack")
     print("0. Back to Main Menu")
     print("=" * 50)
 
@@ -562,7 +564,7 @@ def run_cryptanalysis_menu() -> None:
     while True:
         show_cryptanalysis_menu()
 
-        choice = input("Select an option (0-5): ").strip()
+        choice = input("Select an option (0-6): ").strip()
 
         if choice == "0":
             break
@@ -588,8 +590,15 @@ def run_cryptanalysis_menu() -> None:
                 print(f"\nError: {error}")
             continue
 
+        if choice == "6":
+            try:
+                process_affine_frequency_attack()
+            except (TypeError, ValueError) as error:
+                print(f"\nError: {error}")
+            continue
+
         if choice not in ("1", "2"):
-            print("Invalid choice. Please select 0-5.")
+            print("Invalid choice. Please select 0-6.")
             continue
 
         try:
@@ -657,6 +666,45 @@ def process_frequency_analysis() -> None:
     print(
         "The lowest Chi-squared score is the most likely "
         "English plaintext candidate."
+    )
+
+
+def process_affine_frequency_attack() -> None:
+    """Perform a frequency-based attack against the Affine cipher."""
+    ciphertext = input("Enter ciphertext: ")
+
+    top_n = read_integer(
+        "Enter number of frequency candidates (1-26, default 8): "
+    )
+
+    candidates = affine_frequency_attack(
+        ciphertext,
+        top_n=top_n,
+    )
+
+    print("\nAffine Frequency Attack Results")
+    print("=" * 60)
+
+    if not candidates:
+        print("No valid English letters found.")
+        return
+
+    print(f"Number of candidate keys: {len(candidates)}")
+    print("-" * 60)
+
+    for index, (a, b, plaintext, score) in enumerate(
+        candidates[:10],
+        start=1,
+    ):
+        print(f"Candidate #{index}")
+        print(f"Key: a = {a}, b = {b}")
+        print(f"Chi-squared: {score:.4f}")
+        print(f"Plaintext: {plaintext}")
+        print("-" * 60)
+
+    print(
+        "Note: The first candidate is only the statistically "
+        "most likely result, not a guaranteed plaintext."
     )
 
 
