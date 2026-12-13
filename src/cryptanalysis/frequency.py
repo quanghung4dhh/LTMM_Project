@@ -1,7 +1,6 @@
 
 from collections import Counter
 import string
-from src.classical.substitution import shift_decrypt
 from src.mathematics.modular import gcd, mod_inverse
 from src.classical.substitution import (
     shift_decrypt,
@@ -304,4 +303,95 @@ def frequency_attack_caesar(
     return sorted(
         candidates,
         key=lambda candidate: (candidate[2], candidate[0])
+    )
+
+
+def affine_frequency_attack(
+    ciphertext: str,
+    top_n: int = 8,
+) -> list[tuple[int, int, str, float]]:
+    """
+    Perform a heuristic frequency-based attack against
+    the Affine cipher.
+
+    Candidate keys are derived from mappings between
+    frequently occurring ciphertext letters and common
+    English letters.
+
+    Results are ranked using Chi-squared scores.
+
+    Returns:
+        List of (a, b, plaintext, score) tuples,
+        sorted by ascending Chi-squared score.
+    """
+    if isinstance(top_n, bool) or not isinstance(top_n, int):
+        raise TypeError("top_n must be an integer")
+
+    if not 1 <= top_n <= 26:
+        raise ValueError("top_n must be between 1 and 26")
+
+    letters = _extract_valid_letters(ciphertext)
+
+    if not letters:
+        return []
+
+    # Rank ciphertext letters by observed frequency.
+    ciphertext_ranking = rank_frequencies(ciphertext)
+
+    candidate_cipher_letters = [
+        letter
+        for letter, _ in ciphertext_ranking[:top_n]
+    ]
+
+    # Rank English letters by standard frequency.
+    english_ranking = sorted(
+        ENGLISH_LETTER_FREQUENCIES.items(),
+        key=lambda item: (-item[1], item[0]),
+    )
+
+    candidate_plain_letters = [
+        letter
+        for letter, _ in english_ranking[:top_n]
+    ]
+
+    candidate_keys = set()
+
+    # Try pairs of distinct ciphertext letters.
+    for i, c1_char in enumerate(candidate_cipher_letters):
+        for c2_char in candidate_cipher_letters[i + 1:]:
+            c1 = ord(c1_char) - ord("A")
+            c2 = ord(c2_char) - ord("A")
+
+            # Try pairs of distinct assumed plaintext letters.
+            for j, p1_char in enumerate(candidate_plain_letters):
+                for p2_char in candidate_plain_letters[j + 1:]:
+                    p1 = ord(p1_char) - ord("A")
+                    p2 = ord(p2_char) - ord("A")
+
+                    # Consider both possible assignments.
+                    for first_p, second_p in (
+                        (p1, p2),
+                        (p2, p1),
+                    ):
+                        keys = derive_affine_keys_from_pairs(
+                            first_p,
+                            c1,
+                            second_p,
+                            c2,
+                        )
+
+                        candidate_keys.update(keys)
+
+    candidates = []
+
+    # Decrypt and score each distinct candidate key.
+    for a, b in sorted(candidate_keys):
+        plaintext = affine_decrypt(ciphertext, a, b)
+        score = calculate_chi_squared(plaintext)
+
+        candidates.append((a, b, plaintext, score))
+
+    return sorted(
+        candidates,
+        key=lambda item: (item[3], item[0], item[1]),
     )

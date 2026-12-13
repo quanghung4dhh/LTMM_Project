@@ -20,6 +20,9 @@ from src.cryptanalysis.frequency import (
 
 from src.mathematics.modular import gcd
 
+from src.cryptanalysis.frequency import affine_frequency_attack
+from src.classical.substitution import affine_encrypt
+
 
 def test_count_frequencies_basic():
     assert count_frequencies("ABABAC") == {
@@ -264,3 +267,75 @@ def test_derive_affine_key_rejects_invalid_character_value():
             p2=4,
             c2=25,
         )
+
+
+def test_affine_frequency_attack_returns_candidates():
+    results = affine_frequency_attack(
+        "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+        top_n=8,
+    )
+
+    assert isinstance(results, list)
+
+    for a, b, plaintext, score in results:
+        assert gcd(a, 26) == 1
+        assert 0 <= b < 26
+        assert isinstance(plaintext, str)
+        assert score >= 0
+
+
+def test_affine_frequency_attack_candidates_are_sorted():
+    results = affine_frequency_attack(
+        "THE QUICK BROWN FOX JUMPS OVER THE LAZY DOG",
+        top_n=8,
+    )
+
+    scores = [
+        score
+        for a, b, plaintext, score in results
+    ]
+
+    assert scores == sorted(scores)
+
+
+def test_affine_frequency_attack_contains_valid_key():
+    plaintext = "ABCDEFGHIJKLMNOPQRSTUVWXYZ" * 5
+    ciphertext = affine_encrypt(plaintext, 5, 8)
+
+    results = affine_frequency_attack(
+        ciphertext,
+        top_n=26,
+    )
+
+    candidate_keys = {
+        (a, b)
+        for a, b, _, _ in results
+    }
+
+    assert (5, 8) in candidate_keys
+
+
+def test_affine_frequency_attack_empty_input():
+    assert affine_frequency_attack("123 !@#") == []
+
+
+@pytest.mark.parametrize(
+    "invalid_input",
+    [None, 123, ["A", "B"]],
+)
+def test_affine_frequency_attack_rejects_invalid_input(
+    invalid_input,
+):
+    with pytest.raises(TypeError):
+        affine_frequency_attack(invalid_input)
+
+
+def test_affine_frequency_attack_rejects_invalid_top_n():
+    with pytest.raises(ValueError):
+        affine_frequency_attack("HELLO WORLD", top_n=0)
+
+    with pytest.raises(ValueError):
+        affine_frequency_attack("HELLO WORLD", top_n=27)
+
+    with pytest.raises(TypeError):
+        affine_frequency_attack("HELLO WORLD", top_n=True)
