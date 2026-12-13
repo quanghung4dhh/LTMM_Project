@@ -235,3 +235,71 @@ def test_cryptanalysis_menu_dispatches_affine_frequency_attack(
     assert "Affine Frequency Attack" in output
     assert "Number of candidate keys" in output
     assert "Chi-squared" in output
+
+
+def test_hill_brute_force_cli(monkeypatch, capsys):
+    """Test Hill brute-force CLI handler."""
+
+    from src import cli
+
+    def fake_attack(ciphertext, top_n=10):
+        assert ciphertext == "HIAT"
+        assert top_n == 3
+
+        return [
+            ([[3, 3], [2, 5]], "HELP", 12.5),
+            ([[1, 0], [0, 1]], "HIAT", 20.0),
+        ]
+
+    monkeypatch.setattr(
+        cli,
+        "hill_brute_force_2x2",
+        fake_attack,
+    )
+
+    inputs = iter(["HIAT", "3"])
+
+    monkeypatch.setattr(
+        "builtins.input",
+        lambda prompt="": next(inputs),
+    )
+
+    cli.process_hill_brute_force()
+
+    output = capsys.readouterr().out
+
+    assert "Hill Cipher Brute Force Attack" in output
+    assert "Key matrix: [[3, 3], [2, 5]]" in output
+    assert "Plaintext: HELP" in output
+
+
+def test_cryptanalysis_menu_dispatches_hill_attack(
+    monkeypatch,
+    capsys,
+):
+    """Test that menu option 7 invokes Hill brute force."""
+
+    from src import cli
+
+    def fake_process():
+        print("Hill attack handler called")
+
+    monkeypatch.setattr(
+        cli,
+        "process_hill_brute_force",
+        fake_process,
+    )
+
+    inputs = iter(["7", "0"])
+
+    monkeypatch.setattr(
+        "builtins.input",
+        lambda prompt="": next(inputs),
+    )
+
+    cli.run_cryptanalysis_menu()
+
+    output = capsys.readouterr().out
+
+    assert "7. Hill Cipher Brute Force (2x2)" in output
+    assert "Hill attack handler called" in output

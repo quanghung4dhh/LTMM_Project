@@ -60,6 +60,7 @@ from src.cryptanalysis.brute_force import (
     brute_force_affine,
     brute_force_des_reduced,
 )
+from src.cryptanalysis.hill_attack import hill_brute_force_2x2
 
 
 def show_main_menu() -> None:
@@ -526,6 +527,7 @@ def show_cryptanalysis_menu() -> None:
     print("4. Kasiski Examination")
     print("5. Reduced-round DES Brute Force")
     print("6. Affine Frequency Attack")
+    print("7. Hill Cipher Brute Force (2x2)")
     print("0. Back to Main Menu")
     print("=" * 50)
 
@@ -564,7 +566,7 @@ def run_cryptanalysis_menu() -> None:
     while True:
         show_cryptanalysis_menu()
 
-        choice = input("Select an option (0-6): ").strip()
+        choice = input("Select an option (0-7): ").strip()
 
         if choice == "0":
             break
@@ -596,9 +598,15 @@ def run_cryptanalysis_menu() -> None:
             except (TypeError, ValueError) as error:
                 print(f"\nError: {error}")
             continue
+        if choice == "7":
+            try:
+                process_hill_brute_force()
+            except (TypeError, ValueError) as error:
+                print(f"\nError: {error}")
+            continue
 
         if choice not in ("1", "2"):
-            print("Invalid choice. Please select 0-6.")
+            print("Invalid choice. Please select 0-7.")
             continue
 
         try:
@@ -707,6 +715,56 @@ def process_affine_frequency_attack() -> None:
     print(
         "Note: The first candidate is only the statistically "
         "most likely result, not a guaranteed plaintext."
+    )
+
+
+def process_hill_brute_force() -> None:
+    """Perform brute-force attack against a 2x2 Hill cipher."""
+
+    ciphertext = input("Enter Hill ciphertext: ")
+
+    raw_top_n = input(
+        "Enter number of candidates to display (1-100, default 10): "
+    ).strip()
+
+    top_n = 10 if not raw_top_n else int(raw_top_n)
+
+    if not 1 <= top_n <= 100:
+        raise ValueError(
+            "Number of candidates must be between 1 and 100."
+        )
+
+    print("\nHill Cipher Brute Force Attack")
+    print("=" * 60)
+    print("Key size: 2x2")
+    print("Searching all invertible matrices modulo 26...")
+    print("Number of valid keys: 157,248")
+
+    candidates = hill_brute_force_2x2(
+        ciphertext,
+        top_n=top_n,
+    )
+
+    if not candidates:
+        print("No valid English letters found.")
+        return
+
+    print("\nBrute Force Results")
+    print("=" * 60)
+
+    for index, (key, plaintext, score) in enumerate(
+        candidates,
+        start=1,
+    ):
+        print(f"Candidate #{index}")
+        print(f"Key matrix: {key}")
+        print(f"Chi-squared: {score:.4f}")
+        print(f"Plaintext: {plaintext}")
+        print("-" * 60)
+
+    print(
+        "Note: Candidates are ranked statistically. "
+        "The first result is not guaranteed to be the correct plaintext."
     )
 
 
