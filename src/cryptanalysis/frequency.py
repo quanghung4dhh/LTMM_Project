@@ -2,6 +2,7 @@
 from collections import Counter
 import string
 from src.classical.substitution import shift_decrypt
+from src.mathematics.modular import gcd, mod_inverse
 
 
 def _extract_valid_letters(text: str) -> str:
@@ -18,6 +19,65 @@ def _extract_valid_letters(text: str) -> str:
         char.upper()
         for char in text
         if ("A" <= char <= "Z") or ("a" <= char <= "z")
+    )
+
+
+def solve_linear_congruence(
+    a: int,
+    b: int,
+    modulus: int,
+) -> list[int]:
+    """
+    Solve the linear congruence:
+
+        a * x ≡ b (mod modulus)
+
+    Return all solutions in the range 0 .. modulus - 1.
+
+    A solution exists if and only if gcd(a, modulus)
+    divides b.
+    """
+    # Validate integer inputs. bool is intentionally rejected.
+    for name, value in (
+        ("a", a),
+        ("b", b),
+        ("modulus", modulus),
+    ):
+        if isinstance(value, bool) or not isinstance(value, int):
+            raise TypeError(f"{name} must be an integer")
+
+    if modulus <= 0:
+        raise ValueError("modulus must be positive")
+
+    # Find the greatest common divisor.
+    d = gcd(a, modulus)
+
+    # No solution exists if d does not divide b.
+    if b % d != 0:
+        return []
+
+    # Reduce the congruence by dividing by d.
+    reduced_a = a // d
+    reduced_b = b // d
+    reduced_modulus = modulus // d
+
+    # Handle the special case where reduced modulus is 1.
+    if reduced_modulus == 1:
+        return list(range(d))
+
+    # Find the inverse of reduced_a modulo reduced_modulus.
+    inverse_a = mod_inverse(
+        reduced_a,
+        reduced_modulus,
+    )
+
+    # Calculate one solution.
+    x0 = (reduced_b * inverse_a) % reduced_modulus
+
+    # Generate all d solutions modulo the original modulus.
+    return sorted(
+        x0 + k * reduced_modulus
+        for k in range(d)
     )
 
 

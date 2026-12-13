@@ -7,6 +7,8 @@ from src.cryptanalysis.frequency import (
     rank_frequencies,
 )
 
+from src.cryptanalysis.frequency import solve_linear_congruence
+
 from src.cryptanalysis.frequency import (
     calculate_chi_squared,
     frequency_attack_caesar,
@@ -169,3 +171,41 @@ def test_frequency_attack_returns_empty_for_no_valid_letters(text):
 def test_chi_squared_rejects_non_string(invalid_input):
     with pytest.raises(TypeError):
         calculate_chi_squared(invalid_input)
+
+
+def test_solve_linear_congruence_multiple_solutions():
+    assert solve_linear_congruence(4, 8, 12) == [
+        2, 5, 8, 11
+    ]
+
+
+def test_solve_linear_congruence_no_solution():
+    assert solve_linear_congruence(4, 7, 12) == []
+
+
+def test_solve_linear_congruence_unique_solution():
+    assert solve_linear_congruence(3, 6, 26) == [2]
+
+
+def test_solve_linear_congruence_negative_coefficients():
+    assert solve_linear_congruence(-3, 6, 26) == [24]
+
+
+def test_solve_linear_congruence_invalid_modulus():
+    with pytest.raises(ValueError):
+        solve_linear_congruence(3, 6, 0)
+
+
+@pytest.mark.parametrize(
+    "a, b, modulus",
+    [
+        (True, 2, 26),
+        (2, False, 26),
+        (2, 3, True),
+    ],
+)
+def test_solve_linear_congruence_rejects_boolean(
+    a, b, modulus
+):
+    with pytest.raises(TypeError):
+        solve_linear_congruence(a, b, modulus)
