@@ -50,8 +50,8 @@ from src.modern.aes import (
 from src.cryptanalysis.frequency import (
     count_frequencies,
     rank_frequencies,
+    frequency_attack_caesar,
 )
-
 from src.cryptanalysis.kasiski import kasiski_examination
 
 from src.cryptanalysis.brute_force import (
@@ -599,7 +599,7 @@ def run_cryptanalysis_menu() -> None:
 
 
 def process_frequency_analysis() -> None:
-    """Analyze the letter frequency of a ciphertext."""
+    """Analyze letter frequencies and rank Caesar decryptions."""
     ciphertext = input("Enter ciphertext: ")
 
     counts = count_frequencies(ciphertext)
@@ -630,6 +630,34 @@ def process_frequency_analysis() -> None:
     print("-" * 50)
     print("Letters ranked from highest to lowest frequency:")
     print(" > ".join(letter for letter, _ in ranked))
+
+    # Rank possible Caesar decryptions using Chi-squared analysis.
+    candidates = frequency_attack_caesar(ciphertext)
+
+    print("\nCaesar Frequency Attack Results")
+    print("=" * 60)
+    print("Top 5 candidate decryptions:")
+    print("-" * 60)
+    print(
+        f"{'Rank':<8}{'Key':<8}"
+        f"{'Chi-squared':<18}Plaintext"
+    )
+    print("-" * 60)
+
+    for rank, (key, plaintext, score) in enumerate(
+        candidates[:5],
+        start=1,
+    ):
+        print(
+            f"{rank:<8}{key:<8}"
+            f"{score:<18.4f}{plaintext}"
+        )
+
+    print("-" * 60)
+    print(
+        "The lowest Chi-squared score is the most likely "
+        "English plaintext candidate."
+    )
 
 
 def process_kasiski_examination() -> None:

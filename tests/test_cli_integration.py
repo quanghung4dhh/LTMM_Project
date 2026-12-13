@@ -125,3 +125,40 @@ def test_main_exit(monkeypatch, capsys):
 
     assert "CRYPTOGRAPHY TOOLKIT" in output
     assert "Exiting Cryptography Toolkit. Goodbye!" in output
+
+
+def test_frequency_attack_cli(monkeypatch, capsys):
+    """Test Caesar frequency attack through the CLI."""
+
+    plaintext = (
+        "THE QUICK BROWN FOX JUMPS OVER THE LAZY DOG "
+        "AND THIS IS A LONGER ENGLISH SENTENCE THAT "
+        "CONTAINS MANY COMMON LETTERS"
+    )
+
+    ciphertext = "".join(
+        chr((ord(char) - ord("A") + 3) % 26 + ord("A"))
+        if "A" <= char <= "Z"
+        else char
+        for char in plaintext
+    )
+
+    inputs = iter([
+        "3",
+        ciphertext,
+        "0",
+    ])
+
+    monkeypatch.setattr(
+        builtins,
+        "input",
+        lambda prompt="": next(inputs),
+    )
+
+    run_cryptanalysis_menu()
+
+    output = capsys.readouterr().out
+
+    assert "Caesar Frequency Attack Results" in output
+    assert "Top 5 candidate decryptions" in output
+    assert "THE QUICK BROWN FOX" in output
