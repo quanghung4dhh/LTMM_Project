@@ -81,7 +81,14 @@ Các phương pháp phân tích và tấn công hiện được tích hợp:
 
 **Lưu ý:** Frequency Analysis và Affine Frequency Attack là các phương pháp dựa trên thống kê/ngôn ngữ. Kết quả xếp hạng chỉ là ứng viên có khả năng cao, không đảm bảo luôn khôi phục đúng bản rõ. Tham số `top_n` điều khiển số lượng chữ cái được xét trong quá trình tạo giả thuyết của Affine Frequency Attack; tăng giá trị này có thể mở rộng số ứng viên và tăng chi phí tính toán.
 
-Hill Cipher hiện được triển khai chức năng mã hóa/giải mã và kiểm tra khóa. Phần phân tích không gian khóa hoặc tấn công Hill không được liệt kê như một chức năng tấn công đã cài đặt trong CLI.
+- **Hill Cipher Brute Force (2x2):** duyệt toàn bộ các ma trận khóa
+  khả nghịch modulo 26, giải mã bản mã với từng khóa và xếp hạng
+  bản rõ ứng viên bằng điểm Chi-squared.
+
+**Lưu ý:** Hill Brute Force hiện chỉ hỗ trợ ma trận khóa 2x2.
+Có 157.248 ma trận khả nghịch modulo 26 được khảo sát.
+Việc xếp hạng dựa trên tần suất chữ cái tiếng Anh nên kết quả
+không đảm bảo khôi phục chính xác bản rõ, đặc biệt với văn bản ngắn.
 
 ### 2.5. Tích hợp hệ thống
 
@@ -101,6 +108,7 @@ Trong menu Cryptanalysis, người dùng có thể lựa chọn:
 4. Kasiski Examination.
 5. Reduced-round DES Brute Force.
 6. Affine Frequency Attack.
+7. Hill Cipher Brute Force (2x2).
 
 ## 3. Công nghệ sử dụng
 
@@ -118,9 +126,9 @@ Dự án chủ yếu sử dụng các thư viện có sẵn của Python cho ph�
 ```text
 LTMM_Project/
 │
-├── docs/                   # Đề bài tập lớn
+├── docs/                       # Đề bài tập lớn
 │
-├── report/                 # Báo cáo các bài tập
+├── report/                     # Báo cáo các bài tập
 │   ├── bai1.md
 │   ├── bai2.md
 │   ├── bai3.md
@@ -129,16 +137,16 @@ LTMM_Project/
 │   ├── bai6.md
 │   └── draft.md
 │
-├── scripts/                # Các chương trình hỗ trợ
+├── scripts/                    # Các chương trình hỗ trợ
 │   └── benchmark_des_bruteforce.py
 │
 ├── src/
-│   ├── mathematics/        # Các phép toán toán học
+│   ├── mathematics/            # Các phép toán toán học
 │   │   ├── matrix.py
 │   │   ├── modular.py
 │   │   └── permutation.py
 │   │
-│   ├── classical/          # Mật mã cổ điển
+│   ├── classical/              # Mật mã cổ điển
 │   │   ├── common.py
 │   │   ├── substitution.py
 │   │   ├── vigenere.py
@@ -146,21 +154,37 @@ LTMM_Project/
 │   │   ├── hill.py
 │   │   └── transposition.py
 │   │
-│   ├── modern/             # Mật mã hiện đại
+│   ├── modern/                 # Mật mã hiện đại
 │   │   ├── des.py
 │   │   └── aes.py
 │   │
-│   ├── cryptanalysis/      # Phân tích mật mã
+│   ├── cryptanalysis/          # Phân tích mật mã
 │   │   ├── brute_force.py
 │   │   ├── frequency.py
-│   │   └── kasiski.py
+│   │   ├── kasiski.py
+│   │   └── hill_attack.py
 │   │
-│   └── cli.py              # Giao diện dòng lệnh
+│   └── cli.py                  # Giao diện dòng lệnh
 │
-├── tests/                  # Các bộ kiểm thử
+├── tests/                      # Các bộ kiểm thử
+│   ├── test_matrix.py
+│   ├── test_modular.py
+│   ├── test_permutation.py
+│   ├── test_substitution.py
+│   ├── test_vigenere.py
+│   ├── test_autokey.py
+│   ├── test_hill.py
+│   ├── test_hill_attack.py
+│   ├── test_transposition.py
+│   ├── test_des.py
+│   ├── test_aes.py
+│   ├── test_brute_force.py
+│   ├── test_frequency.py
+│   ├── test_kasiski.py
+│   └── test_cli_integration.py
 │
-├── main.py                 # Điểm khởi chạy chương trình
-├── requirements.txt        # Các thư viện phụ thuộc
+├── main.py                     # Điểm khởi chạy chương trình
+├── requirements.txt            # Các thư viện phụ thuộc
 └── README.md
 ```
 
@@ -236,6 +260,8 @@ python -m pytest tests/test_cli_integration.py -v
 python -m pytest tests/test_frequency.py -v
 
 python -m pytest tests/test_hill.py -v
+
+python -m pytest tests/test_hill_attack.py -v
 ```
 
 Các bộ kiểm thử bao gồm:
