@@ -69,13 +69,19 @@ Các thuật toán hỗ trợ mã hóa và giải mã theo chức năng tương 
 
 ### 2.4. Phân tích mật mã (Cryptanalysis)
 
-Các chức năng phân tích và tấn công được triển khai:
+Các phương pháp phân tích và tấn công hiện được tích hợp:
 
-- Brute Force Attack đối với Caesar Cipher.
-- Brute Force Attack đối với Affine Cipher.
-- Frequency Analysis.
-- Kasiski Examination.
-- Brute Force đối với DES rút gọn số vòng và giới hạn không gian khóa tìm kiếm.
+- **Brute Force Caesar:** thử các khóa dịch có thể có.
+- **Brute Force Affine:** thử các cặp khóa Affine hợp lệ modulo 26.
+- **Frequency Analysis:** thống kê và xếp hạng tần suất xuất hiện của các chữ cái.
+- **Caesar Frequency Attack:** sử dụng phân bố tần suất và điểm Chi-squared để xếp hạng bản rõ ứng viên.
+- **Affine Frequency Attack:** xây dựng các khóa Affine ứng viên từ giả thuyết ánh xạ chữ cái theo tần suất, sau đó xếp hạng bằng Chi-squared.
+- **Kasiski Examination:** phân tích các đoạn lặp để đề xuất độ dài khóa của mật mã Vigenère.
+- **Reduced-round DES Brute Force:** tìm kiếm khóa trong không gian giới hạn đối với DES rút gọn số vòng.
+
+**Lưu ý:** Frequency Analysis và Affine Frequency Attack là các phương pháp dựa trên thống kê/ngôn ngữ. Kết quả xếp hạng chỉ là ứng viên có khả năng cao, không đảm bảo luôn khôi phục đúng bản rõ. Tham số `top_n` điều khiển số lượng chữ cái được xét trong quá trình tạo giả thuyết của Affine Frequency Attack; tăng giá trị này có thể mở rộng số ứng viên và tăng chi phí tính toán.
+
+Hill Cipher hiện được triển khai chức năng mã hóa/giải mã và kiểm tra khóa. Phần phân tích không gian khóa hoặc tấn công Hill không được liệt kê như một chức năng tấn công đã cài đặt trong CLI.
 
 ### 2.5. Tích hợp hệ thống
 
@@ -86,6 +92,15 @@ Các chức năng được tích hợp vào chương trình CLI với các menu:
 3. Modern Ciphers (DES / AES).
 4. Cryptanalysis.
 5. Exit.
+
+Trong menu Cryptanalysis, người dùng có thể lựa chọn:
+
+1. Brute Force Caesar Cipher.
+2. Brute Force Affine Cipher.
+3. Frequency Analysis.
+4. Kasiski Examination.
+5. Reduced-round DES Brute Force.
+6. Affine Frequency Attack.
 
 ## 3. Công nghệ sử dụng
 
@@ -217,6 +232,10 @@ python -m pytest tests/test_des.py -v
 python -m pytest tests/test_kasiski.py -v
 
 python -m pytest tests/test_cli_integration.py -v
+
+python -m pytest tests/test_frequency.py -v
+
+python -m pytest tests/test_hill.py -v
 ```
 
 Các bộ kiểm thử bao gồm:
@@ -248,6 +267,7 @@ Kết quả benchmark phụ thuộc vào phần cứng và môi trường thực
 - Các hàm DES và AES trong dự án xử lý từng khối dữ liệu, không phải một hệ thống mã hóa dữ liệu hoàn chỉnh có chế độ hoạt động, padding và xác thực dữ liệu.
 - Chức năng DES Brute Force chỉ tìm kiếm trong không gian khóa giới hạn theo số bit được cấu hình và số vòng DES được chọn. Các bit khóa hiệu dụng còn lại được cố định bằng 0. Vì vậy, kết quả không thể được xem là khả năng phá khóa DES đầy đủ 56 bit.
 - Kasiski Examination đưa ra các ứng viên độ dài khóa dựa trên mẫu lặp và ước chung; kết quả cần được phân tích thêm, không đảm bảo luôn xác định chính xác khóa.
+- Các phương pháp phân tích tần suất phụ thuộc vào độ dài và đặc điểm ngôn ngữ của bản rõ; văn bản ngắn hoặc không phải tiếng Anh có thể làm giảm độ tin cậy của kết quả.
 
 ## 9. Tác giả và repository
 
