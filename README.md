@@ -302,4 +302,6 @@ https://github.com/quanghung4dhh/LTMM_Project
 
 **Học phần:** Lý thuyết mật mã
 
+**Người thực hiện:** Đinh Quang Hùng
+
 **Mục đích:** Bài tập lớn học phần – triển khai, mô phỏng và kiểm thử các thuật toán mật mã.
