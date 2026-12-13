@@ -8,6 +8,12 @@ from src.classical.substitution import (
     multiplicative_decrypt,
     affine_encrypt,
     affine_decrypt,
+    alphanumeric_shift_encrypt,
+    alphanumeric_shift_decrypt,
+    alphanumeric_multiplicative_encrypt,
+    alphanumeric_multiplicative_decrypt,
+    alphanumeric_affine_encrypt,
+    alphanumeric_affine_decrypt,
 )
 from src.classical.vigenere import (
     vigenere_encrypt,
@@ -124,6 +130,7 @@ def show_substitution_menu() -> None:
     print("4. Vigenere Cipher")
     print("5. Autokey Cipher")
     print("6. Hill Cipher")
+    print("7. Alphanumeric Substitution Ciphers (Z36)")
     print("0. Back to Main Menu")
     print("=" * 50)
 
@@ -197,7 +204,51 @@ def process_substitution(choice: str) -> None:
         else:
             result, padding_length = hill_encrypt(text, matrix)
             print(f"Padding length: {padding_length}")
+    elif choice == "7":
+        print("\nAlphanumeric Substitution (Z36)")
+        print("1. Shift Cipher")
+        print("2. Multiplicative Cipher")
+        print("3. Affine Cipher")
 
+        cipher_choice = input("Select cipher (1-3): ").strip()
+
+        if cipher_choice == "1":
+            key = read_integer("Enter shift key: ")
+
+            function = (
+                alphanumeric_shift_decrypt
+                if decrypting
+                else alphanumeric_shift_encrypt
+            )
+
+            result = function(text, key)
+
+        elif cipher_choice == "2":
+            key = read_integer("Enter multiplicative key: ")
+
+            function = (
+                alphanumeric_multiplicative_decrypt
+                if decrypting
+                else alphanumeric_multiplicative_encrypt
+            )
+
+            result = function(text, key)
+
+        elif cipher_choice == "3":
+            a = read_integer("Enter key a: ")
+            b = read_integer("Enter key b: ")
+
+            function = (
+                alphanumeric_affine_decrypt
+                if decrypting
+                else alphanumeric_affine_encrypt
+            )
+
+            result = function(text, a, b)
+
+        else:
+            print("Invalid Z36 cipher selection.")
+            return
     else:
         print("Invalid cipher selection.")
         return
@@ -210,13 +261,13 @@ def run_substitution_menu() -> None:
     while True:
         show_substitution_menu()
 
-        choice = input("Select a cipher (0-6): ").strip()
+        choice = input("Select a cipher (0-7): ").strip()
 
         if choice == "0":
             break
 
-        if choice not in ("1", "2", "3", "4", "5", "6"):
-            print("Invalid choice. Please select 0-6.")
+        if choice not in ("1", "2", "3", "4", "5", "6", "7"):
+            print("Invalid choice. Please select 0-7.")
             continue
 
         try:
