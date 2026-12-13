@@ -197,3 +197,41 @@ def test_affine_frequency_attack_cli(monkeypatch, capsys):
     assert "Affine Frequency Attack Results" in output
     assert "Number of candidate keys" in output
     assert "Chi-squared" in output
+
+
+def test_cryptanalysis_menu_dispatches_affine_frequency_attack(
+    monkeypatch,
+    capsys,
+):
+    """Test that menu option 6 invokes Affine Frequency Attack."""
+
+    from src.classical.substitution import affine_encrypt
+
+    plaintext = (
+        "THE QUICK BROWN FOX JUMPS OVER THE LAZY DOG "
+        "AND THIS IS A LONG ENGLISH SENTENCE CONTAINING "
+        "MANY COMMON LETTERS FOR FREQUENCY ANALYSIS"
+    )
+
+    ciphertext = affine_encrypt(plaintext, 5, 8)
+
+    inputs = iter([
+        "6",
+        ciphertext,
+        "26",
+        "0",
+    ])
+
+    monkeypatch.setattr(
+        builtins,
+        "input",
+        lambda prompt="": next(inputs),
+    )
+
+    run_cryptanalysis_menu()
+
+    output = capsys.readouterr().out
+
+    assert "Affine Frequency Attack" in output
+    assert "Number of candidate keys" in output
+    assert "Chi-squared" in output

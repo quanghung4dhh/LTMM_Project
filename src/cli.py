@@ -673,9 +673,11 @@ def process_affine_frequency_attack() -> None:
     """Perform a frequency-based attack against the Affine cipher."""
     ciphertext = input("Enter ciphertext: ")
 
-    top_n = read_integer(
+    raw_top_n = input(
         "Enter number of frequency candidates (1-26, default 8): "
-    )
+    ).strip()
+
+    top_n = 8 if not raw_top_n else int(raw_top_n)
 
     candidates = affine_frequency_attack(
         ciphertext,
